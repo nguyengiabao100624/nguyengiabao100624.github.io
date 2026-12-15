@@ -197,16 +197,18 @@ export function Segments<T extends string>({
   onChange: (value: T) => void
   compact?: boolean
 }) {
+  const [pulseTick, setPulseTick] = useState(0)
   const watchKey = items.map((item) => `${item.id}:${item.label}`).join('|')
   return (
     <LiquidDropletTrack
       id={id}
       activeId={value}
+      pulseTick={pulseTick}
       watchKey={watchKey}
       role="group"
       aria-label={label}
       style={{ background: 'var(--segment-bg)' }}
-      className={`inline-flex min-w-0 flex-wrap items-center gap-0.5 rounded-[22px] border border-[var(--border-subtle)] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)] backdrop-blur-xl ${
+      className={`liquid-segment-track inline-flex min-w-0 flex-wrap items-center gap-0.5 rounded-[22px] border border-[var(--segment-border)] p-1 backdrop-blur-xl ${
         compact ? '' : 'max-w-full'
       }`}
     >
@@ -218,7 +220,10 @@ export function Segments<T extends string>({
             type="button"
             data-droplet-item={item.id}
             aria-pressed={selected}
-            onClick={() => onChange(item.id)}
+            onClick={() => {
+              setPulseTick((n) => n + 1)
+              onChange(item.id)
+            }}
             className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] ${
               compact
                 ? 'min-h-8 px-3 text-xs'
@@ -342,8 +347,8 @@ export function StudioHeader({
 }) {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [hover, setHover] = useState<string | null>(null)
   const [lockedTarget, setLockedTarget] = useState<string | null>(null)
+  const [navPulseTick, setNavPulseTick] = useState(0)
   const lockTimerRef = useRef<number | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLAnchorElement>(null)
@@ -395,20 +400,20 @@ export function StudioHeader({
     if (!target) return
     event.preventDefault()
 
-    // Lock target for 700ms so the physical water droplet glides directly to the clicked tab
+    // Lock target for 720ms & emit luminous water-droplet click pulse; never follow mouse hover
     setLockedTarget(sectionId)
-    setHover(null)
+    setNavPulseTick((n) => n + 1)
     if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current)
     lockTimerRef.current = window.setTimeout(() => {
       lockTimerRef.current = null
       setLockedTarget(null)
-    }, 700)
+    }, 720)
 
     smoothScrollToElement(sectionId, 82, 560)
     window.history.replaceState(null, '', `#${sectionId}`)
   }
 
-  const currentPillTarget = lockedTarget ?? hover ?? active
+  const currentPillTarget = lockedTarget ?? active
   const navWatchKey = NAV_SECTIONS.map((item) => `${item.id}:${item.label[lang]}`).join('|')
 
   return (
@@ -449,24 +454,22 @@ export function StudioHeader({
           as="nav"
           id="navbar-droplet"
           activeId={currentPillTarget}
+          pulseTick={navPulseTick}
           watchKey={navWatchKey}
           aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Main navigation'}
-          onMouseLeave={() => setHover(null)}
           className="hidden items-center gap-1 lg:flex"
         >
           {NAV_SECTIONS.map((item) => {
-            const isSelected = (lockedTarget ?? active) === item.id
-            const isTargeted = currentPillTarget === item.id
+            const isSelected = currentPillTarget === item.id
             return (
               <a
                 key={item.id}
                 href={`#${item.id}`}
                 data-droplet-item={item.id}
                 aria-current={isSelected ? 'location' : undefined}
-                onMouseEnter={() => setHover(item.id)}
                 onClick={(e) => handleNavClick(e, item.id)}
                 className={`relative z-10 inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] aria-[current=location]:font-semibold aria-[current=location]:text-[var(--ink-primary)] ${
-                  isTargeted
+                  isSelected
                     ? 'text-[var(--ink-primary)]'
                     : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}

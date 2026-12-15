@@ -35,6 +35,8 @@ export function isMotionDisabled(): boolean {
 export interface LiquidDropletTrackProps extends Omit<HTMLAttributes<HTMLElement>, 'id'> {
   id: string
   activeId: string
+  /** Increment on user click so even re-clicking or short-hop clicks trigger full water-droplet glow & ripple */
+  pulseTick?: number
   watchKey?: string
   as?: 'div' | 'nav'
   thumbClassName?: string
@@ -45,12 +47,14 @@ export interface LiquidDropletTrackProps extends Omit<HTMLAttributes<HTMLElement
 /**
  * Measured Apple iOS 26 / visionOS Viscous Water-Droplet Sliding Track.
  * Renders a single persistent physical droplet thumb (`data-droplet-thumb={id}`)
- * that never unmounts and glides smoothly across tabs via a 60fps damped spring
- * physics solver with velocity-driven surface-tension stretch.
+ * that glides smoothly across tabs via a 60fps damped spring physics solver,
+ * stretching with velocity surface-tension AND illuminating with refractive
+ * caustic glow when clicked and while gliding.
  */
 export function LiquidDropletTrack({
   id,
   activeId,
+  pulseTick = 0,
   watchKey,
   as = 'div',
   className = '',
@@ -61,10 +65,18 @@ export function LiquidDropletTrack({
   const containerRef = useRef<HTMLElement | null>(null)
   const thumbRef = useRef<HTMLDivElement | null>(null)
   const sheenRef = useRef<HTMLSpanElement | null>(null)
+  const glowCoreRef = useRef<HTMLSpanElement | null>(null)
+  const rippleRingRef = useRef<HTMLSpanElement | null>(null)
 
   const initializedRef = useRef(false)
+  const prevActiveIdRef = useRef<string>(activeId)
+  const prevPulseTickRef = useRef<number>(pulseTick)
   const rafRef = useRef<number | null>(null)
   const lastTimeRef = useRef<number>(0)
+
+  // Luminous caustic energy (0..1) and surface-tension click swell (0..1)
+  const glowRef = useRef<number>(0)
+  const rippleRef = useRef<number>(0)
 
   const targetRef = useRef<DropletBox>({ x: 0, y: 0, w: 0, h: 0 })
   const stateRef = useRef<SpringState>({
@@ -78,7 +90,7 @@ export function LiquidDropletTrack({
     vh: 0,
   })
 
-  const applyThumbDom = useCallback((s: SpringState, gliding: boolean) => {
+  const applyThumbDom = useCallback((s: SpringState, gliding: boolean, glow: number, ripple: number) => {
     const thumb = thumbRef.current
     if (!thumb) return
 
@@ -88,26 +100,62 @@ export function LiquidDropletTrack({
     }
 
     const absVx = Math.abs(s.vx)
-    const stretch = gliding && absVx > 12 ? Math.min(0.15, absVx * 0.00014) : 0
-    const scaleX = 1 + stretch
-    const scaleY = 1 - stretch * 0.36
+    const velocityStretch = gliding && absVx > 12 ? Math.min(0.15, absVx * 0.00014) : 0
+    // Subtle liquid surface-tension swell on click impact: rises fast and settles smoothly
+    const clickSwell = ripple > 0.01 ? Math.sin(ripple * Math.PI) * 0.055 : 0
+    const totalStretch = Math.min(0.17, velocityStretch + clickSwell)
+    const scaleX = 1 + totalStretch
+    const scaleY = 1 - velocityStretch * 0.36 + clickSwell * 0.28
+
+    const clampedGlow = Math.max(0, Math.min(1, glow))
 
     thumb.style.opacity = '1'
     thumb.style.width = `${s.w.toFixed(2)}px`
     thumb.style.height = `${s.h.toFixed(2)}px`
     thumb.style.transformOrigin = 'center center'
     thumb.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0) scale(${scaleX.toFixed(4)}, ${scaleY.toFixed(4)})`
+    thumb.style.setProperty('--droplet-glow', clampedGlow.toFixed(3))
+    thumb.setAttribute('data-droplet-glowing', clampedGlow > 0.06 ? 'true' : 'false')
 
     const sheen = sheenRef.current
     if (sheen) {
-      if (gliding && absVx > 12) {
-        const sheenOpacity = Math.min(0.42, absVx * 0.00038)
-        const shiftPct = s.vx >= 0 ? 16 : -16
+      if ((gliding && absVx > 12) || clampedGlow > 0.04) {
+        const velOpacity = gliding ? Math.min(0.5, absVx * 0.00042) : 0
+        const sheenOpacity = Math.min(0.88, Math.max(velOpacity, clampedGlow * 0.78))
+        const shiftPct = absVx > 24 ? (s.vx >= 0 ? 16 : -16) : 0
         sheen.style.opacity = sheenOpacity.toFixed(3)
         sheen.style.transform = `translate3d(${shiftPct}%, 0, 0)`
       } else {
         sheen.style.opacity = '0'
         sheen.style.transform = 'translate3d(0%, 0, 0)'
+      }
+    }
+
+    const glowCore = glowCoreRef.current
+    if (glowCore) {
+      if (clampedGlow > 0.02) {
+        glowCore.style.opacity = clampedGlow.toFixed(3)
+        const leadShift = absVx > 20 ? (s.vx >= 0 ? 10 : -10) : 0
+        glowCore.style.transform = `translate3d(${leadShift}%, 0, 0) scale(${(1 + clampedGlow * 0.1).toFixed(3)})`
+      } else {
+        glowCore.style.opacity = '0'
+        glowCore.style.transform = 'translate3d(0%, 0, 0) scale(1)'
+      }
+    }
+
+    const rippleRing = rippleRingRef.current
+    if (rippleRing) {
+      if (ripple > 0.01) {
+        // ripple decays 1 -> 0; progress goes 0 -> 1
+        const progress = 1 - Math.max(0, Math.min(1, ripple))
+        const ringOpacity = Math.sin((1 - progress) * Math.PI * 0.5) * 0.92
+        const ringScaleX = 0.94 + progress * 0.16
+        const ringScaleY = 0.9 + progress * 0.22
+        rippleRing.style.opacity = ringOpacity.toFixed(3)
+        rippleRing.style.transform = `scale(${ringScaleX.toFixed(3)}, ${ringScaleY.toFixed(3)})`
+      } else {
+        rippleRing.style.opacity = '0'
+        rippleRing.style.transform = 'scale(0.95, 0.95)'
       }
     }
   }, [])
@@ -135,7 +183,9 @@ export function LiquidDropletTrack({
         s.vy = 0
         s.vw = 0
         s.vh = 0
-        applyThumbDom(s, false)
+        glowRef.current = 0
+        rippleRef.current = 0
+        applyThumbDom(s, false, 0, 0)
         rafRef.current = null
         return
       }
@@ -165,7 +215,13 @@ export function LiquidDropletTrack({
         s.h += s.vh * stepDt
       }
 
-      const isSettled =
+      // Sustain water-droplet caustic glow during high-speed travel, then decay crisply once landing
+      const speed = Math.hypot(s.vx, s.vy)
+      const velocityGlow = speed > 24 ? Math.min(0.95, speed / 380) : 0
+      glowRef.current = Math.max(velocityGlow, glowRef.current * Math.exp(-5.0 * dt))
+      rippleRef.current = Math.max(0, rippleRef.current - dt * 3.4)
+
+      const posSettled =
         Math.abs(target.x - s.x) < 0.2 &&
         Math.abs(target.y - s.y) < 0.2 &&
         Math.abs(target.w - s.w) < 0.2 &&
@@ -175,7 +231,9 @@ export function LiquidDropletTrack({
         Math.abs(s.vw) < 1.5 &&
         Math.abs(s.vh) < 1.5
 
-      if (isSettled) {
+      const glowSettled = glowRef.current < 0.015 && rippleRef.current < 0.01
+
+      if (posSettled) {
         s.x = target.x
         s.y = target.y
         s.w = target.w
@@ -184,15 +242,27 @@ export function LiquidDropletTrack({
         s.vy = 0
         s.vw = 0
         s.vh = 0
-        applyThumbDom(s, false)
+      }
+
+      if (posSettled && glowSettled) {
+        glowRef.current = 0
+        rippleRef.current = 0
+        applyThumbDom(s, false, 0, 0)
         rafRef.current = null
         return
       }
 
-      applyThumbDom(s, true)
+      applyThumbDom(s, !posSettled, glowRef.current, rippleRef.current)
       rafRef.current = window.requestAnimationFrame((nextNow) => tickRef.current(nextNow))
     }
   }, [applyThumbDom])
+
+  const startLoopIfNeeded = useCallback(() => {
+    if (rafRef.current === null && !isMotionDisabled()) {
+      lastTimeRef.current = performance.now()
+      rafRef.current = window.requestAnimationFrame((now) => tickRef.current(now))
+    }
+  }, [])
 
   const syncTargetFromDom = useCallback(() => {
     const container = containerRef.current
@@ -209,7 +279,7 @@ export function LiquidDropletTrack({
 
     if (!activeEl) {
       if (!initializedRef.current) {
-        applyThumbDom(stateRef.current, false)
+        applyThumbDom(stateRef.current, false, 0, 0)
       }
       return
     }
@@ -242,9 +312,24 @@ export function LiquidDropletTrack({
       s.vy = 0
       s.vw = 0
       s.vh = 0
+      glowRef.current = 0
+      rippleRef.current = 0
       initializedRef.current = true
-      applyThumbDom(s, false)
+      prevActiveIdRef.current = activeId
+      prevPulseTickRef.current = pulseTick
+      applyThumbDom(s, false, 0, 0)
       return
+    }
+
+    // Trigger luminous water-droplet glow whenever active tab changes or user clicks
+    const activeChanged = prevActiveIdRef.current !== activeId
+    const pulseChanged = prevPulseTickRef.current !== pulseTick
+    if (activeChanged || pulseChanged) {
+      prevActiveIdRef.current = activeId
+      prevPulseTickRef.current = pulseTick
+      glowRef.current = 1
+      rippleRef.current = 1
+      applyThumbDom(s, true, glowRef.current, rippleRef.current)
     }
 
     const needsMotion =
@@ -255,19 +340,20 @@ export function LiquidDropletTrack({
       Math.abs(s.vx) >= 1.5 ||
       Math.abs(s.vy) >= 1.5 ||
       Math.abs(s.vw) >= 1.5 ||
-      Math.abs(s.vh) >= 1.5
+      Math.abs(s.vh) >= 1.5 ||
+      glowRef.current >= 0.015 ||
+      rippleRef.current >= 0.01
 
-    if (needsMotion && rafRef.current === null) {
-      lastTimeRef.current = performance.now()
-      rafRef.current = window.requestAnimationFrame((now) => tickRef.current(now))
-    } else if (!needsMotion) {
+    if (needsMotion) {
+      startLoopIfNeeded()
+    } else {
       s.x = nextBox.x
       s.y = nextBox.y
       s.w = nextBox.w
       s.h = nextBox.h
-      applyThumbDom(s, false)
+      applyThumbDom(s, false, 0, 0)
     }
-  }, [activeId, applyThumbDom, stopLoop])
+  }, [activeId, pulseTick, applyThumbDom, startLoopIfNeeded, stopLoop])
 
   useLayoutEffect(() => {
     syncTargetFromDom()
@@ -333,25 +419,36 @@ export function LiquidDropletTrack({
     <div
       ref={thumbRef}
       data-droplet-thumb={id}
+      data-droplet-glowing="false"
       aria-hidden="true"
       style={{ transformOrigin: 'center center', opacity: 0 }}
       className={`liquid-droplet-thumb pointer-events-none absolute top-0 left-0 -z-10 overflow-hidden rounded-full will-change-transform ${thumbClassName}`.trim()}
     >
-      {/* Whisper-thin 1px Apple iOS 26 top meniscus catchlight */}
+      {/* Crisp 1px Apple iOS 26 top meniscus catchlight */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-2.5 top-[1px] block h-px rounded-full bg-gradient-to-r from-transparent via-white/70 to-transparent"
+        className="liquid-droplet-meniscus pointer-events-none absolute inset-x-2.5 top-[1px] block h-[1.5px] rounded-full"
       />
-      {/* Velocity-reactive soft internal specular refraction highlight */}
+      {/* Luminous water-droplet caustic bloom activated on click & glide */}
+      <span
+        ref={glowCoreRef}
+        aria-hidden="true"
+        style={{ opacity: 0 }}
+        className="liquid-droplet-glow-core pointer-events-none absolute inset-0 block rounded-full"
+      />
+      {/* Expanding caustic water-ripple ring on click impact */}
+      <span
+        ref={rippleRingRef}
+        aria-hidden="true"
+        style={{ opacity: 0 }}
+        className="liquid-droplet-ripple pointer-events-none absolute inset-[1px] block rounded-full"
+      />
+      {/* Velocity-reactive internal specular refraction highlight */}
       <span
         ref={sheenRef}
         aria-hidden="true"
-        style={{
-          opacity: 0,
-          background:
-            'radial-gradient(ellipse at 50% 24%, rgba(255,255,255,0.52) 0%, rgba(186,230,253,0.16) 48%, transparent 78%)',
-        }}
-        className="pointer-events-none absolute inset-0 block rounded-full transition-opacity duration-150"
+        style={{ opacity: 0 }}
+        className="liquid-droplet-sheen pointer-events-none absolute inset-0 block rounded-full"
       />
     </div>
   )

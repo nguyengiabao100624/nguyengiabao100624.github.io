@@ -186,7 +186,7 @@ export default function StudioLightBackdrop() {
         </g>
       </motion.svg>
 
-      {/* Sculpted Frosted Pearl Ribbons — Light Mode */}
+      {/* Sculpted Crystal Sapphire & Aqua Ribbons — Light Mode (vivid optical contrast behind translucent glass) */}
       <motion.svg
         style={motionOff ? undefined : { x: smoothX, y: parallaxA, rotate: rotateRibbon }}
         viewBox="0 0 1600 1000"
@@ -195,29 +195,35 @@ export default function StudioLightBackdrop() {
       >
         <defs>
           <linearGradient id="light-ribbon-1" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.26" />
-            <stop offset="32%" stopColor="#60a5fa" stopOpacity="0.46" />
-            <stop offset="56%" stopColor="#ffffff" stopOpacity="0.88" />
-            <stop offset="80%" stopColor="#94a3b8" stopOpacity="0.30" />
-            <stop offset="100%" stopColor="#eef3fa" stopOpacity="0" />
+            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.34" />
+            <stop offset="30%" stopColor="#2563eb" stopOpacity="0.46" />
+            <stop offset="56%" stopColor="#38bdf8" stopOpacity="0.52" />
+            <stop offset="80%" stopColor="#6366f1" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#e4edf9" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="light-ribbon-2" x1="100%" y1="10%" x2="0%" y2="95%">
-            <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.30" />
-            <stop offset="42%" stopColor="#ffffff" stopOpacity="0.86" />
-            <stop offset="70%" stopColor="#60a5fa" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#eef3fa" stopOpacity="0" />
+            <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.38" />
+            <stop offset="40%" stopColor="#60a5fa" stopOpacity="0.50" />
+            <stop offset="72%" stopColor="#2563eb" stopOpacity="0.40" />
+            <stop offset="100%" stopColor="#e4edf9" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="light-ribbon-3" x1="0%" y1="45%" x2="100%" y2="55%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
+            <stop offset="44%" stopColor="#3b82f6" stopOpacity="0.30" />
+            <stop offset="74%" stopColor="#0284c7" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#e4edf9" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="light-spec-edge" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#3b82f6" stopOpacity="0" />
-            <stop offset="44%" stopColor="#ffffff" stopOpacity="0.92" />
-            <stop offset="72%" stopColor="#2563eb" stopOpacity="0.44" />
+            <stop offset="38%" stopColor="#ffffff" stopOpacity="0.96" />
+            <stop offset="68%" stopColor="#2563eb" stopOpacity="0.62" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           <filter id="light-silk-blur" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="10" />
+            <feGaussianBlur stdDeviation="9" />
           </filter>
           <filter id="light-edge-blur" x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation="1.8" />
+            <feGaussianBlur stdDeviation="1.5" />
           </filter>
         </defs>
 
@@ -231,7 +237,7 @@ export default function StudioLightBackdrop() {
             d="M-120 770 C 270 644, 570 296, 960 348 C 1270 390, 1455 222, 1740 86"
             fill="none"
             stroke="url(#light-spec-edge)"
-            strokeWidth="3.2"
+            strokeWidth="3.4"
             filter="url(#light-edge-blur)"
           />
         </g>
@@ -246,8 +252,24 @@ export default function StudioLightBackdrop() {
             d="M-140 236 C 200 402, 530 688, 940 645 C 1255 612, 1455 472, 1740 546"
             fill="none"
             stroke="url(#light-spec-edge)"
-            strokeWidth="2.8"
-            opacity="0.88"
+            strokeWidth="3"
+            opacity="0.92"
+            filter="url(#light-edge-blur)"
+          />
+        </g>
+
+        <g className="animate-ribbon-a">
+          <path
+            d="M-140 30 C 260 -30, 620 135, 1040 55 C 1340 0, 1550 95, 1750 35 L 1750 185 C 1510 245, 1320 140, 1020 195 C 620 270, 260 110, -140 175 Z"
+            fill="url(#light-ribbon-3)"
+            filter="url(#light-silk-blur)"
+          />
+          <path
+            d="M-120 88 C 265 25, 625 185, 1035 108 C 1335 52, 1540 145, 1740 86"
+            fill="none"
+            stroke="url(#light-spec-edge)"
+            strokeWidth="2.6"
+            opacity="0.86"
             filter="url(#light-edge-blur)"
           />
         </g>
