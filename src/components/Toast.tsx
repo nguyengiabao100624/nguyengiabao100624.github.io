@@ -19,8 +19,13 @@ export default function Toast({ message, onDismiss, lang }: ToastProps) {
           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
           role="status"
           aria-live="polite"
-          className="precision-card-elevated fixed right-4 bottom-5 z-[80] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-full px-4 py-2 text-sm font-medium text-[var(--ink-primary)] shadow-2xl sm:right-6 sm:bottom-6 sm:max-w-md"
+          className="liquid-glass-elevated fixed right-4 bottom-5 z-[80] flex max-w-[calc(100vw-2rem)] items-center gap-3 overflow-hidden rounded-full px-4 py-2 text-sm font-medium text-[var(--ink-primary)] sm:right-6 sm:bottom-6 sm:max-w-md"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px"
+            style={{ background: 'var(--glass-top-gleam)' }}
+          />
           {(message.startsWith('Copied') || message.startsWith('Đã sao chép')) && (
             <motion.span
               initial={{ scale: 0.5, opacity: 0 }}

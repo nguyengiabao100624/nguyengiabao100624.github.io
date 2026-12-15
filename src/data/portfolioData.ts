@@ -117,6 +117,12 @@ export const PROFILE = {
     rawTel: '+84986002210',
   },
   email: 'nguyengiabao100624@gmail.com',
+  domain: 'bao.id.vn',
+  domainUrl: 'https://bao.id.vn',
+  heroGreeting: {
+    vi: 'Xin chào, mình là',
+    en: "Hello, I'm",
+  },
   github: 'https://github.com/nguyengiabao100624',
   githubHandle: 'github.com/nguyengiabao100624',
   linkedin: 'https://www.linkedin.com/in/nguyengiabao100624/',
@@ -161,6 +167,7 @@ export const PROFILE = {
   },
   heroMetrics: [
     {
+      badge: '04',
       value: { vi: '4 tủ PLC / IoT', en: '4 PLC / IoT Panels' },
       label: {
         vi: 'Đấu nối & chạy thử thực tế tại IoT Đại Việt',
@@ -168,6 +175,7 @@ export const PROFILE = {
       },
     },
     {
+      badge: '03',
       value: { vi: '3 hệ thống E2E', en: '3 E2E Systems' },
       label: {
         vi: 'Xuyên suốt Vi điều khiển, Mobile App & Cloud',
@@ -175,6 +183,7 @@ export const PROFILE = {
       },
     },
     {
+      badge: '16k',
       value: { vi: '16 kHz I2S', en: '16 kHz I2S Audio' },
       label: {
         vi: 'Ống nghe điện tử Shcare (ESP32-S3 & PCB)',
@@ -391,6 +400,19 @@ export const PROJECTS: ProjectItem[] = [
     ],
     gallery: [
       {
+        id: 'shcare-pcb-fab',
+        src: '/images/shcare-pcb-fab-showcase.webp',
+        fallbackSrc: '/shcare-pcb-fab-showcase.webp',
+        filename: 'shcare-pcb-fab-showcase.webp',
+        shortLabel: { vi: 'PCB Fab Y11', en: 'Y11 Gerber PCB' },
+        caption: {
+          vi: 'Bản PCB Fab 2 mặt từ file Gerber Y11 chốt: Top Silkscreen (Nguyễn Gia Bảo / Nguyễn Quang Danh) & lớp đồng đáy 1 lớp',
+          en: 'Final Y11 dual-side fabrication view: Top Silkscreen signed Nguyễn Gia Bảo / Nguyễn Quang Danh + Bottom 1-layer Copper Pour',
+        },
+        specTag: '70.05 × 102.05 mm · Y11 GERBER · ESP32-S3-N16R8',
+        category: 'hardware',
+      },
+      {
         id: 'shcare-prototype',
         src: '/images/shcare-stethoscope-real.webp',
         fallbackSrc: '/shcare-stethoscope-real.webp',
@@ -417,19 +439,6 @@ export const PROJECTS: ProjectItem[] = [
         specTag: 'ESP32-S3-N16R8 · 70.05 × 102.05 mm · INA226 / IP2312',
         category: 'hardware',
         lightPaperBackdrop: true,
-      },
-      {
-        id: 'shcare-pcb-fab',
-        src: '/images/shcare-pcb-fab-showcase.webp',
-        fallbackSrc: '/shcare-pcb-fab-showcase.webp',
-        filename: 'shcare-pcb-fab-showcase.webp',
-        shortLabel: { vi: 'PCB Fab 2 mặt', en: 'Y11 Gerber' },
-        caption: {
-          vi: 'Bản PCB Fab 2 mặt từ file Gerber Y11 chốt: Top Silkscreen (Nguyễn Gia Bảo / Nguyễn Quang Danh) & lớp đồng đáy 1 lớp',
-          en: 'Final Y11 dual-side fabrication view: Top Silkscreen signed Nguyễn Gia Bảo / Nguyễn Quang Danh + Bottom 1-layer Copper Pour',
-        },
-        specTag: '70.05 × 102.05 mm · Y11 GERBER · KICAD',
-        category: 'hardware',
       },
       {
         id: 'shcare-lcd-ui',
@@ -935,22 +944,49 @@ export const UI_COPY = {
     vi: 'Sơ đồ khối & Bản vẽ kích thước CAD',
     en: 'Hardware Block Diagram & CAD Dimensions',
   },
+  sectionSecondaryPill: {
+    vi: '02 · Dự án kỹ thuật tiêu biểu',
+    en: '02 · Featured Engineering Projects',
+  },
   sectionSecondaryHeading: {
     vi: 'Dự án kỹ thuật tiêu biểu',
-    en: 'Featured Engineering Projects',
+    en: 'Hands-on Engineering Projects',
+  },
+  sectionSecondarySub: {
+    vi: 'Hệ thống nhúng đa cảm biến FreeRTOS, TinyML tại biên và mô phỏng bầy robot tìm đường.',
+    en: 'End-to-end embedded firmware, multi-sensor FreeRTOS tasks, and multi-robot algorithmic simulation.',
+  },
+  projectFilterAll: { vi: 'Tất cả', en: 'All Projects' },
+  projectFilterIot: { vi: 'Nhúng & IoT', en: 'Embedded & IoT' },
+  projectFilterAi: { vi: 'AI & Robotics', en: 'AI & Robotics' },
+  sectionInternshipPill: {
+    vi: '03 · Kinh nghiệm thực tế công nghiệp',
+    en: '03 · Industrial Field Experience',
   },
   sectionInternshipHeading: {
     vi: 'Thực tập sinh Kỹ thuật AIoT — Công ty Cổ phần Công nghệ IoT Đại Việt',
     en: 'AIoT Engineering Intern — Dai Viet IoT Technology JSC',
+  },
+  sectionInternshipSub: {
+    vi: 'Trực tiếp lắp ráp tủ điện điều khiển, đấu nối PLC/biến tần, nạp firmware Gateway và xử lý sự cố hiện trường.',
+    en: 'Hands-on industrial control panel assembly, PLC/VFD wiring, gateway firmware flashing, and on-site troubleshooting.',
   },
   fieldGalleryTitle: {
     vi: 'Ảnh hiện trường & Sơ đồ đấu nối tủ điện',
     en: 'Field Photographs & Control-Panel Schematics',
   },
   galleryFilterAll: { vi: 'Tất cả', en: 'All' },
+  sectionSkillsPill: {
+    vi: '04 · Năng lực & Học vấn',
+    en: '04 · Competencies & Background',
+  },
   sectionSkillsHeading: {
     vi: 'Kỹ năng kỹ thuật, Học vấn & Mục tiêu',
     en: 'Technical Skills, Education & Objectives',
+  },
+  sectionSkillsSub: {
+    vi: 'Nền tảng kỹ thuật phần cứng – phần mềm có hệ thống tại IUH cùng lộ trình phát triển SMART.',
+    en: 'Structured engineering capabilities, IUH academic foundation, and SMART career development roadmap.',
   },
   skillsHonestyNote: {
     vi: 'Viền nét đứt đánh dấu trung thực các công cụ đang ở mức Cơ bản.',
@@ -965,9 +1001,21 @@ export const UI_COPY = {
     en: 'Career Objectives (SMART)',
   },
   activitiesHeading: { vi: 'Hoạt động', en: 'Activities' },
+  sectionContactPill: {
+    vi: '05 · Kết nối & Hồ sơ CV',
+    en: '05 · Connection & Deliverables',
+  },
+  contactAvailablePill: {
+    vi: 'Sẵn sàng làm việc tại TP. Hồ Chí Minh',
+    en: 'Available in Ho Chi Minh City',
+  },
   sectionContactHeading: {
-    vi: 'Đang tìm kiếm cơ hội Thực tập sinh có trợ cấp hoặc Fresher Embedded / IoT / AIoT tại TP.HCM.',
-    en: 'Open to paid Internship or Fresher Embedded / IoT / AIoT roles in Ho Chi Minh City.',
+    vi: 'Cùng kết nối và xây dựng những hệ thống nhúng tin cậy.',
+    en: "Let's connect & build reliable connected systems together.",
+  },
+  sectionContactSub: {
+    vi: 'Đang tìm kiếm cơ hội Thực tập sinh có trợ cấp hoặc Fresher Embedded / IoT / AIoT — sẵn sàng học hỏi và đóng góp từ ngày đầu.',
+    en: 'Open to paid Internship or Fresher Embedded / IoT / AIoT roles — ready to learn, collaborate, and contribute from day one.',
   },
   backToTop: { vi: 'Về đầu trang', en: 'Back to top' },
   zoomReset: { vi: 'Đặt lại 100%', en: 'Reset 100%' },

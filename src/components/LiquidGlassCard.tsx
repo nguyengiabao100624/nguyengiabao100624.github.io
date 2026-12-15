@@ -13,6 +13,7 @@ interface LiquidGlassCardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode
   variant?: 'default' | 'elevated' | 'subtle'
   interactive?: boolean
+  gleam?: boolean
   as?: 'div' | 'article' | 'section'
 }
 
@@ -20,6 +21,7 @@ export default function LiquidGlassCard({
   children,
   variant = 'default',
   interactive = true,
+  gleam,
   as: Tag = 'div',
   className = '',
   ...rest
@@ -58,10 +60,12 @@ export default function LiquidGlassCard({
 
   const surfaceClass =
     variant === 'elevated'
-      ? 'precision-card-elevated'
+      ? 'liquid-glass-elevated'
       : variant === 'subtle'
-        ? 'precision-card-subtle'
-        : 'precision-card'
+        ? 'liquid-glass-recessed'
+        : 'liquid-glass'
+
+  const showGleam = gleam ?? variant !== 'subtle'
 
   return (
     <Tag
@@ -77,6 +81,23 @@ export default function LiquidGlassCard({
       className={`relative overflow-hidden ${surfaceClass} ${className}`}
       {...rest}
     >
+      {/* Signature Apple Liquid Glass Overhead Specular Catchlight */}
+      {showGleam && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-0 z-[1] h-px"
+            style={{ background: 'var(--glass-top-gleam)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-14 opacity-75"
+            style={{ background: 'var(--glass-top-bloom)' }}
+          />
+        </>
+      )}
+
+      {/* Cursor-Tracked Optical Refraction & 1px Specular Edge Rim */}
       {interactive && (
         <>
           <div
@@ -85,7 +106,7 @@ export default function LiquidGlassCard({
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(380px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 68%)',
+                'radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 68%)',
             }}
           />
           <div
@@ -94,7 +115,7 @@ export default function LiquidGlassCard({
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(260px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), transparent 72%)',
+                'radial-gradient(280px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), transparent 72%)',
               WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
               WebkitMaskComposite: 'xor',
               maskComposite: 'exclude',

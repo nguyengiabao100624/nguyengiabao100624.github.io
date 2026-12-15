@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useInView } from 'motion/react'
 import { RotateCcw } from 'lucide-react'
 import type { Lang } from '@/data/portfolioData'
-import { Segments } from './StudioControls'
+import LiquidGlassCard from './LiquidGlassCard'
+import { Beacon, Segments } from './StudioControls'
+
+function readCssToken(name: string, fallback: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return value || fallback
+}
 
 /* ==========================================================================
-   1. Shcare Live 60fps Heart-Sound PCG Oscilloscope (Raw <-> Filtered 16 kHz DSP)
+   1. Shcare Live 60fps Heart-Sound PCG Oscilloscope (Theme-Adaptive Dark & Light)
    ========================================================================== */
 function samplePcg(t: number, noiseAmount: number): number {
   const cycle = ((t % 1) + 1) % 1
@@ -46,40 +52,49 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       const dt = Math.min((now - lastTime) / 1000, 0.05)
       lastTime = now
 
-      currentNoiseRef.current += (targetNoiseRef.current - currentNoiseRef.current) * Math.min(1, dt * 8)
+      currentNoiseRef.current +=
+        (targetNoiseRef.current - currentNoiseRef.current) * Math.min(1, dt * 8)
       if (!reduced) {
         phase += dt * 0.65
       }
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const width = canvas.clientWidth || 360
-      const height = canvas.clientHeight || 88
+      const height = canvas.clientHeight || 116
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
       }
 
+      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.09)')
+      const waveStroke = readCssToken('--wave-stroke', '#60a5fa')
+      const waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.38)')
+      const waveRaw = readCssToken('--wave-raw', '#94a3b8')
+
       ctx.save()
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, width, height)
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)'
+      // Precision Oscilloscope Grid
+      ctx.strokeStyle = gridColor
       ctx.lineWidth = 1
       const midY = height * 0.5
       ctx.beginPath()
-      ctx.moveTo(0, midY)
-      ctx.lineTo(width, midY)
-      for (let gx = width / 6; gx < width; gx += width / 6) {
+      for (let gy = height / 4; gy < height; gy += height / 4) {
+        ctx.moveTo(0, gy)
+        ctx.lineTo(width, gy)
+      }
+      for (let gx = width / 8; gx < width; gx += width / 8) {
         ctx.moveTo(gx, 0)
         ctx.lineTo(gx, height)
       }
       ctx.stroke()
 
       const isMostlyFiltered = currentNoiseRef.current < 0.45
-      const strokeColor = isMostlyFiltered ? '#3b82f6' : '#94a3b8'
-      const glowColor = isMostlyFiltered ? 'rgba(59, 130, 246, 0.35)' : 'rgba(148, 163, 184, 0.18)'
-      const cyclesVisible = 2.6
-      const amp = height * 0.38
+      const strokeColor = isMostlyFiltered ? waveStroke : waveRaw
+      const glowColor = isMostlyFiltered ? waveGlow : 'rgba(148, 163, 184, 0.22)'
+      const cyclesVisible = 2.5
+      const amp = height * 0.39
 
       ctx.beginPath()
       for (let x = 0; x <= width; x += 1.5) {
@@ -89,19 +104,19 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
         else ctx.lineTo(x, y)
       }
       ctx.strokeStyle = glowColor
-      ctx.lineWidth = 5
+      ctx.lineWidth = 5.5
       ctx.lineJoin = 'round'
       ctx.stroke()
 
       ctx.strokeStyle = strokeColor
-      ctx.lineWidth = 1.9
+      ctx.lineWidth = 2.0
       ctx.stroke()
 
       const headT = cyclesVisible + phase
       const headY = midY - samplePcg(headT, currentNoiseRef.current) * amp
       ctx.beginPath()
-      ctx.arc(width - 4, headY, 3, 0, Math.PI * 2)
-      ctx.fillStyle = isMostlyFiltered ? '#60a5fa' : '#cbd5e1'
+      ctx.arc(width - 4, headY, 3.2, 0, Math.PI * 2)
+      ctx.fillStyle = strokeColor
       ctx.fill()
 
       ctx.restore()
@@ -110,6 +125,15 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       }
     }
 
+    // Re-render once on theme toggle when reduced-motion is enabled
+    const observer = new MutationObserver(() => {
+      if (reduced) draw(performance.now())
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+
     if (reduced) {
       currentNoiseRef.current = targetNoiseRef.current
       draw(performance.now())
@@ -117,15 +141,16 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       rafId = window.requestAnimationFrame(draw)
     }
     return () => {
+      observer.disconnect()
       if (rafId) window.cancelAnimationFrame(rafId)
     }
   }, [mode])
 
   return (
-    <div className="precision-card rounded-2xl p-4 sm:p-5">
+    <LiquidGlassCard className="rounded-[24px] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex size-2 rounded-full bg-[var(--telemetry-emerald)]" />
+          <Beacon pulse />
           <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
             PCG · 16 kHz I2S
           </span>
@@ -144,10 +169,10 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
         />
       </div>
 
-      <div className="mt-3.5 overflow-hidden rounded-xl border border-white/10 bg-[#070a0f] px-2 py-1.5">
+      <div className="mt-3.5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
         <canvas
           ref={canvasRef}
-          className="block h-[84px] w-full"
+          className="block h-[112px] w-full"
           role="img"
           aria-label={
             mode === 'filtered'
@@ -160,21 +185,22 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
           }
         />
       </div>
+
       <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
         <span>
           {mode === 'filtered' ? 'S1 / S2 · ' : ''}
-          {lang === 'vi' ? 'Dạng sóng minh họa DSP' : 'Illustrative DSP waveform'}
+          {lang === 'vi' ? 'Dạng sóng minh họa lọc DSP' : 'Illustrative DSP waveform'}
         </span>
-        <span className="font-mono tabular-nums text-[var(--accent-text)]">
+        <span className="font-mono font-semibold tabular-nums text-[var(--accent-text)]">
           {mode === 'filtered' ? 'Bandpass ON' : 'RAW I2S'}
         </span>
       </div>
-    </div>
+    </LiquidGlassCard>
   )
 }
 
 /* ==========================================================================
-   2. Healthy365 Micro-Monitor (60fps Live PPG Trace + 4 Sensors + TinyML Fall Toggle)
+   2. Healthy365 Micro-Monitor (Theme-Adaptive PPG Trace + 4 Truthful Sensors + TinyML Fall Toggle)
    ========================================================================== */
 function samplePpg(t: number, fallAlert: boolean): number {
   const cycle = ((t % 1) + 1) % 1
@@ -210,28 +236,41 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const width = canvas.clientWidth || 260
-      const height = canvas.clientHeight || 58
+      const height = canvas.clientHeight || 112
       if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
       }
 
+      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.09)')
+      const color = fallAlert
+        ? readCssToken('--wave-alert', '#f59e0b')
+        : readCssToken('--wave-stroke', '#60a5fa')
+      const glow = fallAlert
+        ? readCssToken('--wave-alert-glow', 'rgba(245, 158, 11, 0.30)')
+        : readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.32)')
+
       ctx.save()
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, width, height)
 
-      const midY = height * 0.56
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)'
+      // Adaptive Precision Grid
+      ctx.strokeStyle = gridColor
       ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.moveTo(0, midY)
-      ctx.lineTo(width, midY)
+      for (let gy = height / 4; gy < height; gy += height / 4) {
+        ctx.moveTo(0, gy)
+        ctx.lineTo(width, gy)
+      }
+      for (let gx = width / 6; gx < width; gx += width / 6) {
+        ctx.moveTo(gx, 0)
+        ctx.lineTo(gx, height)
+      }
       ctx.stroke()
 
-      const color = fallAlert ? '#f59e0b' : '#3b82f6'
-      const glow = fallAlert ? 'rgba(245, 158, 11, 0.30)' : 'rgba(59, 130, 246, 0.28)'
-      const cycles = 3.2
-      const amp = height * 0.42
+      const midY = height * 0.56
+      const cycles = 3.1
+      const amp = height * 0.39
 
       ctx.beginPath()
       for (let x = 0; x <= width; x += 1.5) {
@@ -240,43 +279,66 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
         else ctx.lineTo(x, y)
       }
       ctx.strokeStyle = glow
-      ctx.lineWidth = 4.5
+      ctx.lineWidth = 5
       ctx.lineJoin = 'round'
       ctx.stroke()
 
       ctx.strokeStyle = color
-      ctx.lineWidth = 1.8
+      ctx.lineWidth = 1.9
       ctx.stroke()
 
       ctx.restore()
       if (!reduced) rafId = window.requestAnimationFrame(draw)
     }
 
+    const observer = new MutationObserver(() => {
+      if (reduced) draw(performance.now())
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+
     if (reduced) draw(performance.now())
     else rafId = window.requestAnimationFrame(draw)
 
     return () => {
+      observer.disconnect()
       if (rafId) window.cancelAnimationFrame(rafId)
     }
   }, [fallAlert])
 
   const sensors = [
     { name: 'MAX30102', note: 'HR / SpO2' },
-    { name: 'MLX90614', note: lang === 'vi' ? 'Nhiệt độ' : 'Temperature' },
-    { name: 'GPS', note: lang === 'vi' ? 'Vị trí' : 'Location' },
-    { name: 'MPU6050', note: fallAlert ? (lang === 'vi' ? 'Cảnh báo' : 'Alert') : 'TinyML' },
+    { name: 'MLX90614', note: lang === 'vi' ? 'Nhiệt độ cơ thể' : 'Body Temp' },
+    { name: 'GPS', note: lang === 'vi' ? 'Định vị thời gian thực' : 'Realtime GPS' },
+    {
+      name: 'MPU6050',
+      note: fallAlert
+        ? lang === 'vi'
+          ? 'Cảnh báo ngã!'
+          : 'Fall Alert!'
+        : lang === 'vi'
+          ? 'TinyML phát hiện ngã'
+          : 'TinyML Fall Detect',
+    },
   ]
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#0b0e14] p-4 text-slate-100">
+    <div className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <span
             className={`inline-flex size-2 rounded-full ${
-              fallAlert ? 'bg-amber-400' : 'bg-emerald-400'
+              fallAlert
+                ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.75)]'
+                : 'bg-[var(--telemetry-emerald)] shadow-[0_0_10px_var(--telemetry-emerald)]'
             }`}
           />
-          <span aria-live="polite" className="font-mono text-xs font-semibold tracking-wider text-slate-200 uppercase tabular-nums">
+          <span
+            aria-live="polite"
+            className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums"
+          >
             {fallAlert
               ? lang === 'vi'
                 ? 'TINYML · PHÁT HIỆN TÉ NGÃ'
@@ -288,10 +350,10 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
         <button
           type="button"
           onClick={() => setFallAlert((prev) => !prev)}
-          className={`min-h-9 rounded-full border px-3.5 py-1 text-xs font-semibold transition active:scale-[0.97] ${
+          className={`min-h-8 rounded-full border px-3.5 py-1 text-xs font-semibold transition active:scale-[0.97] ${
             fallAlert
-              ? 'border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/20'
-              : 'border-white/15 bg-[#161b24] text-slate-100 hover:border-white/30 hover:bg-[#1e2532]'
+              ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+              : 'btn-liquid-glass text-[var(--ink-primary)]'
           }`}
         >
           {fallAlert
@@ -304,29 +366,33 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
         </button>
       </div>
 
-      <div className="mt-3.5 grid items-center gap-3 sm:grid-cols-[1.15fr_1fr]">
-        <div className="overflow-hidden rounded-lg border border-white/10 bg-[#06090e] px-2 py-1.5">
-          <canvas
-            ref={canvasRef}
-            className="block h-[58px] w-full"
-            aria-hidden="true"
-          />
+      <div className="mt-3.5 grid items-stretch gap-3 sm:grid-cols-[1.15fr_1fr]">
+        <div className="flex items-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
+          <canvas ref={canvasRef} className="block h-[108px] w-full" aria-hidden="true" />
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           {sensors.map((sensor) => {
             const isAlertSensor = fallAlert && sensor.name === 'MPU6050'
             return (
               <div
                 key={sensor.name}
-                className={`rounded-lg border px-2.5 py-1.5 font-mono transition ${
+                className={`flex flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition ${
                   isAlertSensor
-                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                    : 'border-white/10 bg-[#12161f] text-slate-200'
+                    ? 'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-200'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]'
                 }`}
               >
-                <p className="text-xs font-semibold leading-tight">{sensor.name}</p>
-                <p className="text-[11px] text-slate-400">{sensor.note}</p>
+                <p className="text-xs leading-tight font-semibold">{sensor.name}</p>
+                <p
+                  className={`mt-0.5 text-[11px] leading-snug ${
+                    isAlertSensor
+                      ? 'text-amber-700/90 dark:text-amber-200/90'
+                      : 'text-[var(--ink-muted)]'
+                  }`}
+                >
+                  {sensor.note}
+                </p>
               </div>
             )
           })}
@@ -337,22 +403,39 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 }
 
 /* ==========================================================================
-   3. AI Maze Solver 5x5 BFS Shortest-Path Micro-Grid
+   3. AI Maze Solver 5x5 BFS Shortest-Path Micro-Grid (Theme-Adaptive + Real Randomized Solvable Replay)
    ========================================================================== */
 type Cell = [number, number]
-const mazeWalls = [
+type WallSegment = readonly [number, number, number, number]
+
+const INITIAL_MAZE_WALLS: readonly WallSegment[] = [
   [1, 0, 1, 2],
   [0, 3, 2, 3],
   [2, 1, 4, 1],
   [3, 2, 3, 4],
   [4, 1, 4, 3],
   [2, 4, 4, 4],
-] as const
+]
 
-function findMazePath(): Cell[] {
+function isStepBlocked(
+  x: number,
+  y: number,
+  nx: number,
+  ny: number,
+  walls: readonly WallSegment[],
+): boolean {
+  return walls.some(([x1, y1, x2, y2]) =>
+    nx !== x
+      ? x1 === x2 && x1 === Math.max(x, nx) && y >= y1 && y < y2
+      : y1 === y2 && y1 === Math.max(y, ny) && x >= x1 && x < x2,
+  )
+}
+
+function findMazePath(walls: readonly WallSegment[]): Cell[] | null {
   const queue: Cell[][] = [[[0, 0]]]
   const visited = new Set(['0,0'])
-  for (const path of queue) {
+  while (queue.length > 0) {
+    const path = queue.shift()!
     const [x, y] = path[path.length - 1]
     if (x === 4 && y === 4) return path
     for (const [nx, ny] of [
@@ -363,20 +446,59 @@ function findMazePath(): Cell[] {
     ]) {
       if (nx < 0 || ny < 0 || nx > 4 || ny > 4) continue
       const key = `${nx},${ny}`
-      const blocked = mazeWalls.some(([x1, y1, x2, y2]) =>
-        nx !== x
-          ? x1 === x2 && x1 === Math.max(x, nx) && y >= y1 && y < y2
-          : y1 === y2 && y1 === Math.max(y, ny) && x >= x1 && x < x2,
-      )
-      if (blocked || visited.has(key)) continue
+      if (visited.has(key) || isStepBlocked(x, y, nx, ny, walls)) continue
       visited.add(key)
       queue.push([...path, [nx, ny]])
     }
   }
-  return [[0, 0]]
+  return null
 }
 
-const MAZE_PATH_CELLS = findMazePath()
+function generateSolvableMaze(seedIndex: number): { walls: WallSegment[]; path: Cell[] } {
+  if (seedIndex === 0) {
+    return {
+      walls: [...INITIAL_MAZE_WALLS],
+      path: findMazePath(INITIAL_MAZE_WALLS) ?? [[0, 0]],
+    }
+  }
+
+  // Deterministic pseudo-random generator per replay click for clean reproducible variety
+  let state = (seedIndex * 2654435761 + 1013904223) >>> 0
+  const nextRand = () => {
+    state = (1664525 * state + 1013904223) >>> 0
+    return state / 0xffffffff
+  }
+
+  const candidates: WallSegment[] = []
+  for (let x = 1; x <= 4; x++) {
+    for (let y = 0; y < 5; y++) candidates.push([x, y, x, y + 1])
+  }
+  for (let y = 1; y <= 4; y++) {
+    for (let x = 0; x < 5; x++) candidates.push([x, y, x + 1, y])
+  }
+
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const shuffled = [...candidates].sort(() => nextRand() - 0.5)
+    const chosen: WallSegment[] = []
+    for (const seg of shuffled) {
+      if (chosen.length >= 13) break
+      const trial = [...chosen, seg]
+      const solved = findMazePath(trial)
+      if (solved && solved.length >= 9) {
+        chosen.push(seg)
+      }
+    }
+    const finalPath = findMazePath(chosen)
+    if (finalPath && finalPath.length >= 10) {
+      return { walls: chosen, path: finalPath }
+    }
+  }
+
+  return {
+    walls: [...INITIAL_MAZE_WALLS],
+    path: findMazePath(INITIAL_MAZE_WALLS) ?? [[0, 0]],
+  }
+}
 
 export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -384,118 +506,130 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
   const [stepIndex, setStepIndex] = useState(1)
   const [runId, setRunId] = useState(0)
 
+  const { walls, path } = useMemo(() => generateSolvableMaze(runId), [runId])
+
   useEffect(() => {
     if (!inView && runId === 0) return
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setStepIndex(MAZE_PATH_CELLS.length)
+      setStepIndex(path.length)
       return
     }
     setStepIndex(1)
     const interval = window.setInterval(() => {
       setStepIndex((prev) => {
-        if (prev >= MAZE_PATH_CELLS.length) {
+        if (prev >= path.length) {
           window.clearInterval(interval)
           return prev
         }
         return prev + 1
       })
-    }, 125)
+    }, 115)
     return () => window.clearInterval(interval)
-  }, [runId, inView])
+  }, [runId, inView, path.length])
 
-  const visibleCells = MAZE_PATH_CELLS.slice(0, stepIndex)
+  const visibleCells = path.slice(0, stepIndex)
   const pathD = visibleCells
     .map(([col, row], i) => `${i === 0 ? 'M' : 'L'} ${col * 28 + 14} ${row * 28 + 14}`)
     .join(' ')
   const head = visibleCells[visibleCells.length - 1] ?? [0, 0]
 
   return (
-    <div ref={containerRef} className="rounded-xl border border-white/10 bg-[#0b0e14] p-4 text-slate-100">
+    <div ref={containerRef} className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs font-semibold tracking-wider text-slate-200 uppercase tabular-nums">
+        <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
           {lang === 'vi' ? '16 robot · GA + RNN' : '16 robots · GA + RNN'}
         </span>
         <button
           type="button"
           onClick={() => setRunId((n) => n + 1)}
-          className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#161b24] px-3 py-1 text-xs font-semibold text-slate-100 transition hover:border-white/30 hover:bg-[#1e2532] active:scale-[0.97]"
-          aria-label={lang === 'vi' ? 'Chạy lại đường đi BFS' : 'Replay BFS solver path'}
+          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition active:scale-[0.97]"
+          aria-label={lang === 'vi' ? 'Chạy lại mê cung BFS mới' : 'Replay randomized BFS maze'}
         >
           <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
           {lang === 'vi' ? 'Chạy lại' : 'Replay'}
         </button>
       </div>
 
-      <div className="mt-3.5 flex items-center justify-between gap-4">
-        <svg
-          viewBox="0 0 140 140"
-          className="h-[114px] w-[114px] shrink-0 overflow-visible rounded-lg border border-white/12 bg-[#06090e]"
-          role="img"
-          aria-label={
-            lang === 'vi'
-              ? 'Mê cung minh họa 5 × 5 với đường đi ngắn nhất do BFS tìm được'
-              : 'Illustrative 5 × 5 maze with the shortest route found by BFS'
-          }
-        >
-          {[28, 56, 84, 112].map((pos) => (
-            <g key={pos} stroke="rgba(148,163,184,0.14)" strokeWidth="1">
-              <line x1={pos} y1="0" x2={pos} y2="140" />
-              <line x1="0" y1={pos} x2="140" y2={pos} />
-            </g>
-          ))}
-          <g stroke="rgba(226,232,240,0.72)" strokeWidth="2.2" strokeLinecap="round">
-            {mazeWalls.map(([x1, y1, x2, y2]) => (
-              <line
-                key={`${x1}-${y1}-${x2}-${y2}`}
-                x1={x1 * 28}
-                y1={y1 * 28}
-                x2={x2 * 28}
-                y2={y2 * 28}
-              />
+      <div className="mt-3.5 flex flex-col items-start gap-3.5 sm:flex-row sm:items-center">
+        <div className="shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] p-1.5">
+          <svg
+            viewBox="0 0 140 140"
+            className="h-[118px] w-[118px] overflow-visible"
+            role="img"
+            aria-label={
+              lang === 'vi'
+                ? 'Mê cung minh họa 5 × 5 với đường đi ngắn nhất do BFS tìm được'
+                : 'Illustrative 5 × 5 maze with the shortest route found by BFS'
+            }
+          >
+            {[28, 56, 84, 112].map((pos) => (
+              <g key={pos} stroke="var(--maze-grid)" strokeWidth="1">
+                <line x1={pos} y1="0" x2={pos} y2="140" />
+                <line x1="0" y1={pos} x2="140" y2={pos} />
+              </g>
             ))}
-          </g>
-          {pathD && (
-            <>
-              <path
-                d={pathD}
-                fill="none"
-                stroke="rgba(59, 130, 246, 0.35)"
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d={pathD}
-                fill="none"
-                stroke="#3b82f6"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </>
-          )}
-          <circle cx="14" cy="14" r="4" fill="#94a3b8" />
-          <circle cx="126" cy="126" r="4.5" fill="#10b981" />
-          <motion.circle
-            animate={{ cx: head[0] * 28 + 14, cy: head[1] * 28 + 14 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            r="4.8"
-            fill="#60a5fa"
-          />
-        </svg>
+            <g stroke="var(--maze-wall)" strokeWidth="2.3" strokeLinecap="round">
+              {walls.map(([x1, y1, x2, y2], idx) => (
+                <line
+                  key={`${runId}-${idx}`}
+                  x1={x1 * 28}
+                  y1={y1 * 28}
+                  x2={x2 * 28}
+                  y2={y2 * 28}
+                />
+              ))}
+            </g>
+            {pathD && (
+              <>
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke="var(--wave-glow)"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={pathD}
+                  fill="none"
+                  stroke="var(--wave-stroke)"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </>
+            )}
+            <circle cx="14" cy="14" r="3.8" fill="var(--ink-muted)" />
+            <circle cx="126" cy="126" r="4.6" fill="var(--telemetry-emerald)" />
+            <motion.circle
+              animate={{ cx: head[0] * 28 + 14, cy: head[1] * 28 + 14 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+              r="5"
+              fill="var(--wave-stroke)"
+            />
+          </svg>
+        </div>
 
         <div className="min-w-0 flex-1 space-y-2 font-mono text-xs">
-          <div className="rounded-lg border border-white/10 bg-[#12161f] px-3 py-2">
-            <p className="text-[11px] tracking-wider text-slate-400 uppercase">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5">
+            <p className="text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
               {lang === 'vi' ? 'Mô phỏng' : 'Simulator'}
             </p>
-            <p className="mt-0.5 font-semibold text-slate-100">ROS2 · Gazebo</p>
+            <p className="mt-0.5 font-semibold text-[var(--ink-primary)]">ROS2 · Gazebo</p>
           </div>
-          <div className="rounded-lg border border-white/10 bg-[#12161f] px-3 py-2">
-            <p className="text-[11px] tracking-wider text-slate-400 uppercase">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5">
+            <p className="text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
               {lang === 'vi' ? 'Điều hướng' : 'Navigation'}
             </p>
-            <p className="mt-0.5 font-semibold text-blue-400">Pure NumPy RNN + BFS</p>
+            <p className="mt-0.5 font-semibold text-[var(--accent-text)]">Pure NumPy RNN + BFS</p>
+          </div>
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5">
+            <p className="text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+              {lang === 'vi' ? 'Hàm mục tiêu' : 'Fitness'}
+            </p>
+            <p className="mt-0.5 font-semibold text-[var(--ink-secondary)]">
+              {lang === 'vi' ? 'Đường ngắn nhất + Tránh va chạm' : 'Shortest Path + Collision Avoid'}
+            </p>
           </div>
         </div>
       </div>

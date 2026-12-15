@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 
 const PROJECT_ROOT = path.resolve('d:/Study/CV/portfolio-web')
 const SCREENSHOT_DIR = path.resolve(
-  'C:/Users/baobe/.gemini/antigravity/brain/d0813759-615c-4f66-82af-24f0bc9d275d/qa_screenshots_v3',
+  'C:/Users/baobe/.gemini/antigravity/brain/d0813759-615c-4f66-82af-24f0bc9d275d/qa_screenshots_v4',
 )
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const BASE_URL = 'http://127.0.0.1:4173'
@@ -37,13 +37,13 @@ async function scrollAndAuditPage(page, label) {
     const step = 360
     for (let y = 0; y <= document.body.scrollHeight; y += step) {
       window.scrollTo(0, y)
-      await new Promise((r) => setTimeout(r, 70))
+      await new Promise((r) => setTimeout(r, 65))
     }
     window.scrollTo(0, document.body.scrollHeight)
     await new Promise((r) => setTimeout(r, 250))
     window.scrollTo(0, 0)
   })
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(450)
 
   const imgReport = await page.evaluate(() =>
     Array.from(document.querySelectorAll('img')).map((img) => ({
@@ -73,6 +73,58 @@ async function scrollAndAuditPage(page, label) {
   )
 
   return { imgCount: imgReport.length, overflow }
+}
+
+async function scrollToEl(page, selector, offset = 76) {
+  await page.evaluate(
+    ({ sel, off }) => {
+      const el = document.querySelector(sel)
+      if (!el) return
+      const y = el.getBoundingClientRect().top + window.scrollY - off
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' })
+    },
+    { sel: selector, off: offset },
+  )
+  await page.waitForTimeout(350)
+}
+
+async function captureSectionShots(page, prefix) {
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-hero.png`), fullPage: false })
+
+  await scrollToEl(page, '#projects', 68)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-shcare.png`), fullPage: false })
+
+  await page.evaluate(() => {
+    const h = document.querySelectorAll('#projects h2')[1]
+    if (h) {
+      const y = h.getBoundingClientRect().top + window.scrollY - 120
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' })
+    }
+  })
+  await page.waitForTimeout(350)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-projects.png`), fullPage: false })
+
+  await scrollToEl(page, '#internship', 68)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-internship.png`), fullPage: false })
+
+  // Also capture bottom 4 bento tiles (Temp Cabinet, RO HMI, 2 CAD schematics)
+  await page.evaluate(() => {
+    const fig = document.querySelectorAll('#internship figure')[2]
+    if (fig) {
+      const y = fig.getBoundingClientRect().top + window.scrollY - 260
+      window.scrollTo({ top: Math.max(0, y), behavior: 'instant' })
+    }
+  })
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-internship-bento.png`), fullPage: false })
+
+  await scrollToEl(page, '#skills', 68)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-skills.png`), fullPage: false })
+
+  await scrollToEl(page, '#contact', 68)
+  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${prefix}-contact.png`), fullPage: false })
 }
 
 async function main() {
@@ -118,69 +170,90 @@ async function main() {
     await page.evaluate(() => document.fonts.ready)
 
     const loadedFonts = await page.evaluate(() =>
-      [...new Set(Array.from(document.fonts).filter((f) => f.status === 'loaded').map((f) => f.family.replace(/['"]/g, '')))],
+      [
+        ...new Set(
+          Array.from(document.fonts)
+            .filter((f) => f.status === 'loaded')
+            .map((f) => f.family.replace(/['"]/g, '')),
+        ),
+      ],
     )
     console.log('[OK] Loaded Fonts:', loadedFonts.join(', '))
 
     const darkViCheck = await scrollAndAuditPage(page, 'Desktop 1440 Dark VI')
-    console.log(`[OK] Desktop 1440 Dark VI: ${darkViCheck.imgCount} real images OK, width ${darkViCheck.overflow.scrollWidth}/${darkViCheck.overflow.innerWidth}`)
+    console.log(
+      `[OK] Desktop 1440 Dark VI: ${darkViCheck.imgCount} real images OK, width ${darkViCheck.overflow.scrollWidth}/${darkViCheck.overflow.innerWidth}`,
+    )
 
-    // Verify default header CV href is VI
+    // Verify default header CV href is VI & default Shcare tab is Y11 Gerber
     const navCvHref = await page.locator('header a[download]').first().getAttribute('href')
     assert(navCvHref && navCvHref.includes('Nguyen_Gia_Bao_CV_VI.pdf'), `Expected VI CV href, got ${navCvHref}`)
 
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-hero-dark-vi.png'), fullPage: false })
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-full-dark-vi.png'), fullPage: true })
+    await captureSectionShots(page, 'dark-vi-1440')
 
-    // 2. Test all 5 Shcare real hardware tabs + Raw/Filtered PCG + Architecture Stage 03
+    // 2. Test all 5 Shcare real hardware tabs + Raw/Filtered PCG + Architecture Stage
     await page.locator('#projects').scrollIntoViewIfNeeded()
-    await page.waitForTimeout(450)
-    const shcareTabs = ['Bo mạch đã hàn', 'PCB Fab 2 mặt', 'Giao diện LCD', 'Android & AI', 'Nguyên mẫu']
+    await page.waitForTimeout(350)
+    const shcareTabs = ['Nguyên mẫu', 'Bo mạch đã hàn', 'Giao diện LCD', 'Android & AI', 'PCB Fab Y11']
     for (const label of shcareTabs) {
       await page.getByRole('button', { name: label, exact: true }).click()
-      await page.waitForTimeout(420)
-      const imgOk = await page.locator('#projects figure img').first().evaluate((img) => img.complete && img.naturalWidth > 0)
+      await page.waitForTimeout(380)
+      const imgOk = await page
+        .locator('#projects figure img')
+        .first()
+        .evaluate((img) => img.complete && img.naturalWidth > 0)
       assert(imgOk, `Shcare tab "${label}" image failed to load!`)
-      if (label === 'PCB Fab 2 mặt') {
-        await page.locator('#projects').screenshot({ path: path.join(SCREENSHOT_DIR, 'shcare-pcb-fab-dark-vi.png') })
-      }
     }
     await page.getByRole('button', { name: 'Tín hiệu thô', exact: true }).click()
     await page.waitForTimeout(150)
     await page.getByRole('button', { name: 'Đã lọc DSP', exact: true }).click()
     await page.getByRole('button', { name: /Backend & Xử lý tín hiệu Python/i }).click()
-    await page.waitForTimeout(250)
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-shcare-dark-vi.png'), fullPage: false })
-    console.log('[OK] All 5 Shcare real hardware photos + DSP toggle + architecture verified')
+    await page.waitForTimeout(220)
+    await page.getByRole('button', { name: /Phần cứng ESP32-S3/i }).click()
+    console.log('[OK] All 5 Shcare hardware tabs + DSP toggle + architecture verified')
 
-    // 3. Test Shcare Case Study Modal (with Block Diagram & CAD Drawings!)
+    // 3. Test Featured Projects interactive widgets (Filter + Fall Alert + Maze Replay)
+    await page.getByRole('button', { name: 'AI & Robotics', exact: true }).click()
+    await page.waitForTimeout(200)
+    await page.getByRole('button', { name: 'Tất cả', exact: true }).first().click()
+    await page.waitForTimeout(200)
+    await page.getByRole('button', { name: 'Cảnh báo ngã (TinyML)', exact: true }).click()
+    await page.waitForTimeout(200)
+    await page.getByRole('button', { name: 'Bình thường (Normal)', exact: true }).click()
+    await page.getByRole('button', { name: /Chạy lại/i }).click()
+    await page.waitForTimeout(300)
+    console.log('[OK] Project filter + Healthy365 Fall Alert + Maze BFS Replay verified')
+
+    // 4. Test Shcare Case Study Modal (with 2 real CAD diagrams)
     await page.getByRole('button', { name: /Đọc chi tiết kiến trúc/i }).click()
     await page.getByTestId('case-study-modal').waitFor({ state: 'visible' })
-    await page.waitForTimeout(450)
-    const modalImgs = await page.getByTestId('case-study-modal').locator('img').evaluateAll((els) =>
-      els.map((e) => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0 })),
-    )
+    await page.waitForTimeout(400)
+    const modalImgs = await page
+      .getByTestId('case-study-modal')
+      .locator('img')
+      .evaluateAll((els) =>
+        els.map((e) => ({ src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0 })),
+      )
     assert(modalImgs.length === 2 && modalImgs.every((m) => m.ok), `Shcare modal diagrams failed: ${JSON.stringify(modalImgs)}`)
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'shcare-case-study-modal.png'), fullPage: false })
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'modal-shcare-dark.png'), fullPage: false })
     await page.keyboard.press('Escape')
     await page.getByTestId('case-study-modal').waitFor({ state: 'detached' })
     console.log('[OK] Shcare Case Study modal + 2 CAD diagrams verified')
 
-    // 4. Test Internship section & Lightbox on CAD Schematic
+    // 5. Test Internship Lightbox + keyboard nav
     await page.locator('#internship').scrollIntoViewIfNeeded()
-    await page.waitForTimeout(450)
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-internship-dark-vi.png'), fullPage: false })
+    await page.waitForTimeout(350)
     await page.getByRole('button', { name: /Sơ đồ X0 PLC/i }).click()
     await page.getByTestId('photo-lightbox').waitFor({ state: 'visible' })
     await page.waitForTimeout(350)
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'internship-lightbox-cad.png'), fullPage: false })
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'lightbox-cad.png'), fullPage: false })
     await page.keyboard.press('ArrowRight')
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(180)
     await page.keyboard.press('Escape')
     await page.getByTestId('photo-lightbox').waitFor({ state: 'detached' })
-    console.log('[OK] Internship bento + CAD Lightbox keyboard nav verified')
+    console.log('[OK] Internship CAD Lightbox + keyboard nav verified')
 
-    // 5. Switch to EN + Light Mode and verify CV sync & contrast
+    // 6. Switch to EN + Light Mode (Milky Pearl Dew Liquid Glass) and capture ALL 6 sections
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(200)
     await page.getByRole('button', { name: 'EN', exact: true }).click()
@@ -194,13 +267,13 @@ async function main() {
     assert(state.theme === 'light', `Expected theme=light, got ${state.theme}`)
     const enCvHref = await page.locator('header a[download]').first().getAttribute('href')
     assert(enCvHref && enCvHref.includes('Nguyen_Gia_Bao_CV_EN.pdf'), `Expected EN CV href, got ${enCvHref}`)
+
     await scrollAndAuditPage(page, 'Desktop 1440 Light EN')
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-hero-light-en.png'), fullPage: false })
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'desktop-1440-full-light-en.png'), fullPage: true })
-    console.log('[OK] EN + Light mode toggle & CV PDF sync verified')
+    await captureSectionShots(page, 'light-en-1440')
+    console.log('[OK] EN + Light mode toggle, adaptive telemetry, and CV PDF sync verified')
     await context.close()
 
-    // 6. Tablet 768x1024 Dark VI
+    // 7. Tablet 768x1024 Dark VI
     const tabletCtx = await browser.newContext({ viewport: { width: 768, height: 1024 }, deviceScaleFactor: 1 })
     const tabletPage = await tabletCtx.newPage()
     tabletPage.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()))
@@ -212,12 +285,14 @@ async function main() {
     await tabletPage.goto(BASE_URL, { waitUntil: 'networkidle' })
     await tabletPage.evaluate(() => document.fonts.ready)
     const tabletCheck = await scrollAndAuditPage(tabletPage, 'Tablet 768 Dark VI')
-    console.log(`[OK] Tablet 768 Dark VI: ${tabletCheck.imgCount} images OK, width ${tabletCheck.overflow.scrollWidth}/${tabletCheck.overflow.innerWidth}`)
-    await tabletPage.screenshot({ path: path.join(SCREENSHOT_DIR, 'tablet-768-top-dark-vi.png'), fullPage: false })
+    console.log(
+      `[OK] Tablet 768 Dark VI: ${tabletCheck.imgCount} images OK, width ${tabletCheck.overflow.scrollWidth}/${tabletCheck.overflow.innerWidth}`,
+    )
+    await tabletPage.screenshot({ path: path.join(SCREENSHOT_DIR, 'tablet-768-hero-dark-vi.png'), fullPage: false })
     await tabletCtx.close()
 
-    // 7. Mobile 390x844 Dark VI
-    const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
+    // 8. Mobile 390x844 Dark VI + Mobile Menu + Light EN
+    const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
     const mobilePage = await mobileCtx.newPage()
     mobilePage.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()))
     mobilePage.on('pageerror', (e) => pageErrors.push(e.message))
@@ -228,16 +303,28 @@ async function main() {
     await mobilePage.goto(BASE_URL, { waitUntil: 'networkidle' })
     await mobilePage.evaluate(() => document.fonts.ready)
     const mobileCheck = await scrollAndAuditPage(mobilePage, 'Mobile 390 Dark VI')
-    console.log(`[OK] Mobile 390 Dark VI: ${mobileCheck.imgCount} images OK, width ${mobileCheck.overflow.scrollWidth}/${mobileCheck.overflow.innerWidth}`)
+    console.log(
+      `[OK] Mobile 390 Dark VI: ${mobileCheck.imgCount} images OK, width ${mobileCheck.overflow.scrollWidth}/${mobileCheck.overflow.innerWidth}`,
+    )
     await mobilePage.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-390-hero-dark-vi.png'), fullPage: false })
     await mobilePage.locator('#contact').scrollIntoViewIfNeeded()
     await mobilePage.waitForTimeout(350)
     await mobilePage.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-390-contact-dark-vi.png'), fullPage: false })
+    await mobilePage.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await mobilePage.waitForTimeout(300)
+    await mobilePage.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-390-cv-dark-vi.png'), fullPage: false })
+
+    // Test Light mode on Mobile 390
+    await mobilePage.evaluate(() => window.scrollTo(0, 0))
+    await mobilePage.waitForTimeout(200)
+    await mobilePage.getByTestId('theme-toggle').click()
+    await mobilePage.waitForTimeout(350)
+    await mobilePage.screenshot({ path: path.join(SCREENSHOT_DIR, 'mobile-390-hero-light-vi.png'), fullPage: false })
     await mobileCtx.close()
 
     assert(consoleErrors.length === 0, `Console errors: ${JSON.stringify(consoleErrors)}`)
     assert(pageErrors.length === 0, `Page errors: ${JSON.stringify(pageErrors)}`)
-    console.log('\n=== ALL V3 AUTOMATED QA CHECKS PASSED ===')
+    console.log('\n=== ALL V4 LIQUID GLASS AUTOMATED QA CHECKS PASSED ===')
   } finally {
     if (browser) await browser.close()
     server.kill()

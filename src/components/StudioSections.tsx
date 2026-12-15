@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
+  ArrowDownToLine,
   ArrowUp,
   ArrowUpRight,
   Check,
@@ -8,6 +9,7 @@ import {
   Copy,
   Cpu,
   Factory,
+  Globe,
   Layers,
   Mail,
   Maximize2,
@@ -35,6 +37,7 @@ import {
   Beacon,
   CvLink,
   Orb,
+  SectionPill,
   Segments,
   Tags,
   chapter,
@@ -70,7 +73,7 @@ function Reveal({
   const reduced = useReducedMotion()
   return (
     <motion.div
-      initial={reduced ? false : { opacity: 0, y: 22 }}
+      initial={reduced ? false : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
       transition={{ duration: 0.55, delay: reduced ? 0 : delay, ease: REVEAL_EASE }}
@@ -92,30 +95,36 @@ function copyValue({ lang, copy }: ContactProps, key: CopyKey) {
   )
 }
 
-function SocialLinks({ lang, live = false }: LanguageProps & { live?: boolean }) {
-  const links = [
-    { title: 'GitHub', href: PROFILE.github, Icon: GitHubIcon, external: true },
-    { title: 'LinkedIn', href: PROFILE.linkedin, Icon: LinkedInIcon, external: true },
-    live
-      ? {
-          title: lang === 'vi' ? 'Web Shcare' : 'Shcare Live',
-          href: PROFILE.shcareLive,
-          Icon: ArrowUpRight,
-          external: true,
-        }
-      : { title: PROFILE.phone[lang], href: `tel:${PROFILE.phone.rawTel}`, Icon: Phone, external: false },
-  ]
+function SocialLinks({
+  lang,
+  variant = 'hero',
+}: LanguageProps & { variant?: 'hero' | 'contact' }) {
+  const items =
+    variant === 'contact'
+      ? [
+          { title: 'GitHub', href: PROFILE.github, Icon: GitHubIcon, opens: true },
+          { title: 'LinkedIn', href: PROFILE.linkedin, Icon: LinkedInIcon, opens: true },
+          { title: 'shcare.web.app', href: PROFILE.shcareLive, Icon: ArrowUpRight, opens: true },
+          { title: PROFILE.domain, href: PROFILE.domainUrl, Icon: Globe, opens: true },
+        ]
+      : [
+          { title: 'GitHub', href: PROFILE.github, Icon: GitHubIcon, opens: true },
+          { title: 'LinkedIn', href: PROFILE.linkedin, Icon: LinkedInIcon, opens: true },
+          { title: PROFILE.email, href: `mailto:${PROFILE.email}`, Icon: Mail, opens: false },
+          { title: PROFILE.phone[lang], href: `tel:${PROFILE.phone.rawTel}`, Icon: Phone, opens: false },
+        ]
+
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-1">
-      {links.map(({ title, href, Icon, external: opens }) => (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {items.map(({ title, href, Icon, opens }) => (
         <a
           key={href}
           href={href}
           {...(opens ? external : {})}
-          className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-text)]"
+          className="inline-flex min-h-9 items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)] sm:text-[13px]"
         >
-          <Icon className="size-4" strokeWidth={1.6} />
-          {title}
+          <Icon className="size-3.5 shrink-0" strokeWidth={1.65} />
+          <span className="[overflow-wrap:anywhere]">{title}</span>
         </a>
       ))}
     </div>
@@ -123,7 +132,7 @@ function SocialLinks({ lang, live = false }: LanguageProps & { live?: boolean })
 }
 
 /* ==========================================================================
-   1. HERO SECTION — Full-Width 1440px Asymmetric 7/5 Commanding Split
+   1. HERO SECTION — Editorial Apple Liquid Glass Profile Split
    ========================================================================== */
 export function StudioHero(props: ContactProps) {
   const { lang, copied } = props
@@ -134,34 +143,40 @@ export function StudioHero(props: ContactProps) {
     <section
       id="profile"
       tabIndex={-1}
-      className={`${shell} flex min-h-[calc(100dvh-20px)] flex-col justify-center pt-28 pb-14 lg:pt-32 lg:pb-16`}
+      className={`${shell} flex min-h-[calc(100dvh-16px)] flex-col justify-center pt-28 pb-12 lg:pt-32 lg:pb-14`}
     >
-      <div className="grid items-center gap-10 lg:grid-cols-12 xl:gap-14">
+      <div className="grid items-center gap-10 lg:grid-cols-12 xl:gap-12">
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: REVEAL_EASE }}
           className="min-w-0 lg:col-span-7"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="btn-liquid-glass inline-flex max-w-full items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs leading-snug font-semibold text-[var(--ink-primary)] sm:rounded-full sm:py-1.5 sm:text-sm">
               <Beacon pulse />
-              {PROFILE.statusGoal[lang]}
+              <span>{PROFILE.statusGoal[lang]}</span>
+              <span className="hidden font-mono text-xs font-normal text-[var(--ink-muted)] sm:inline">
+                · {PROFILE.coordinates[lang]}
+              </span>
             </span>
-            <span className={meta}>{PROFILE.coordinates[lang]}</span>
           </div>
 
-          <h1 className="mt-6 text-balance text-[clamp(3rem,5vw,4.75rem)] leading-[1.06] font-bold tracking-[-0.035em] text-[var(--ink-primary)]">
+          <p className="mt-6 text-lg font-semibold tracking-tight text-[var(--ink-muted)] sm:text-xl">
+            {PROFILE.heroGreeting[lang]}
+          </p>
+
+          <h1 className="mt-1 text-balance text-[clamp(2.8rem,5.2vw,4.6rem)] leading-[1.05] font-extrabold tracking-[-0.038em] text-[var(--ink-primary)]">
             {PROFILE.name[lang]}
           </h1>
 
-          <p className="mt-4 text-pretty text-lg font-semibold text-[var(--accent-text)] sm:text-2xl">
+          <p className="mt-3.5 text-pretty text-lg font-bold tracking-tight text-[var(--accent-text)] sm:text-2xl">
             {PROFILE.roleSubtitle[lang]}
           </p>
 
-          <p className={`${prose} mt-5 max-w-[62ch]`}>{PROFILE.shortIntro[lang]}</p>
+          <p className={`${prose} mt-4 max-w-[60ch]`}>{PROFILE.shortIntro[lang]}</p>
 
-          <div className="mt-8 flex flex-wrap items-start gap-3">
+          <div className="mt-7 flex flex-wrap items-start gap-3">
             <CvLink key={lang} language={lang} lang={lang} className={primaryPill}>
               {PROFILE.cv[lang].heroLabel}
               <Orb download />
@@ -185,9 +200,9 @@ export function StudioHero(props: ContactProps) {
                   className="inline-flex"
                 >
                   {copied === 'email' ? (
-                    <Check size={16} strokeWidth={2} className="text-[var(--telemetry-emerald)]" />
+                    <Check size={16} strokeWidth={2.1} className="text-[var(--telemetry-emerald)]" />
                   ) : (
-                    <Copy size={16} strokeWidth={1.6} />
+                    <Copy size={16} strokeWidth={1.65} />
                   )}
                 </motion.span>
               </AnimatePresence>
@@ -195,69 +210,84 @@ export function StudioHero(props: ContactProps) {
             </button>
           </div>
 
-          <div className="mt-5">
-            <SocialLinks lang={lang} />
+          <div className="mt-6">
+            <SocialLinks lang={lang} variant="hero" />
           </div>
         </motion.div>
 
-        {/* Right — Large High-Impact Portrait Showcase */}
+        {/* Right 5 Cols — Optical Luminous Portrait Bezel + Floating Liquid Glass Dock */}
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.65, delay: reduced ? 0 : 0.08, ease: REVEAL_EASE }}
-          className="mx-auto w-full max-w-[480px] lg:col-span-5 lg:max-w-none"
+          className="mx-auto w-full max-w-[456px] lg:col-span-5 lg:ml-auto lg:max-w-[468px]"
         >
-          <figure className="relative aspect-[4/4.5] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] shadow-2xl">
-            <HardwareImage
-              src={avatar.src}
-              fallbackSrc={avatar.fallbackSrc}
-              filename={avatar.filename}
-              alt={avatar.alt[lang]}
-              lang={lang}
-              variant="avatar"
-              imgClassName="object-cover object-top"
-              eager
-            />
+          <div className="portrait-bezel relative overflow-hidden rounded-[30px] p-2.5 sm:p-3">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#090b0e]/85 via-[#090b0e]/25 to-transparent"
+              className="pointer-events-none absolute inset-x-8 top-0 z-10 h-px"
+              style={{ background: 'var(--glass-top-gleam)' }}
             />
-            {/* Frosted Glass Surface #2: Floating Telemetry Pill directly on Portrait */}
-            <figcaption className="photo-chip-glass absolute inset-x-3 bottom-3 rounded-xl p-3.5 sm:inset-x-4 sm:bottom-4 sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="min-w-0">
-                  <p className="font-mono text-xs font-medium tracking-wider text-slate-300 uppercase tabular-nums">
-                    IUH · IoT &amp; AI · 2027
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-white">
-                    {avatar.thesisStatus[lang]}
-                  </p>
+            <figure className="relative aspect-[4/4.35] overflow-hidden rounded-[22px] bg-[#0b1220]">
+              <HardwareImage
+                src={avatar.src}
+                fallbackSrc={avatar.fallbackSrc}
+                filename={avatar.filename}
+                alt={avatar.alt[lang]}
+                lang={lang}
+                variant="avatar"
+                imgClassName="object-cover object-top"
+                eager
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#060a11]/85 via-[#060a11]/25 to-transparent"
+              />
+
+              {/* Floating Frosted Liquid Glass Telemetry Dock */}
+              <figcaption className="photo-chip-glass absolute inset-x-3 bottom-3 rounded-[18px] px-3.5 py-3 sm:inset-x-3.5 sm:bottom-3.5 sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[11px] font-medium tracking-wider text-slate-300 uppercase tabular-nums">
+                      IUH · IoT &amp; AI · 2027
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold text-white">
+                      {avatar.thesisStatus[lang]}
+                    </p>
+                  </div>
+                  <a
+                    href={PROFILE.shcareLive}
+                    {...external}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/20 bg-white/12 px-3 py-1 font-mono text-xs font-semibold text-emerald-300 transition hover:border-white/38 hover:bg-white/18 active:scale-[0.97]"
+                  >
+                    <Beacon />
+                    shcare.web.app
+                    <ArrowUpRight size={13} strokeWidth={1.8} />
+                  </a>
                 </div>
-                <a
-                  href={PROFILE.shcareLive}
-                  {...external}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/18 bg-white/10 px-3.5 py-1.5 font-mono text-xs font-semibold text-white transition hover:border-white/35 hover:bg-white/16 active:scale-[0.97]"
-                >
-                  <Beacon />
-                  shcare.web.app
-                  <ArrowUpRight size={14} strokeWidth={1.7} />
-                </a>
-              </div>
-            </figcaption>
-          </figure>
+              </figcaption>
+            </figure>
+          </div>
         </motion.div>
       </div>
 
-      {/* Verified Real Stats Row — Full Width 1440px */}
+      {/* 3 Luminous Proof Capsules Anchoring the Hero */}
       <div className="mt-10 grid gap-4 sm:grid-cols-3 lg:mt-14">
         {PROFILE.heroMetrics.map((metric, idx) => (
           <Reveal key={metric.value.en} delay={idx * 0.06}>
-            <LiquidGlassCard className="h-full rounded-2xl">
-              <div className="px-5 py-4 sm:px-6 sm:py-5">
-                <p className="font-mono text-lg font-bold tracking-tight text-[var(--ink-primary)] tabular-nums sm:text-xl">
-                  {metric.value[lang]}
-                </p>
-                <p className={`mt-1.5 text-sm ${soft}`}>{metric.label[lang]}</p>
+            <LiquidGlassCard className="h-full rounded-[22px]">
+              <div className="flex items-center gap-4 px-5 py-4 sm:px-6 sm:py-4.5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] font-mono text-sm font-bold text-[var(--accent-text)] tabular-nums">
+                  {metric.badge}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-base font-bold tracking-tight text-[var(--ink-primary)] tabular-nums sm:text-[17px]">
+                    {metric.value[lang]}
+                  </p>
+                  <p className={`mt-0.5 text-xs leading-snug sm:text-[13px] ${soft}`}>
+                    {metric.label[lang]}
+                  </p>
+                </div>
               </div>
             </LiquidGlassCard>
           </Reveal>
@@ -268,27 +298,38 @@ export function StudioHero(props: ContactProps) {
 }
 
 /* ==========================================================================
-   2. PROJECTS SECTION — Full-Width 1440px Shcare Flagship + 2 Secondary Projects
+   2 & 3. PROJECTS SECTION — Shcare Flagship Case Study + Hands-on Projects
    ========================================================================== */
-function ProjectLinks({ project, lang }: { project: ProjectItem; lang: Lang }) {
+function ProjectLinks({
+  project,
+  lang,
+  crystalDemo = false,
+}: {
+  project: ProjectItem
+  lang: Lang
+  crystalDemo?: boolean
+}) {
   return (
     <>
-      {project.links.map((link) => (
-        <a
-          key={link.url}
-          href={link.url}
-          {...external}
-          className={`group ${secondaryPill}`}
-        >
-          {link.kind === 'demo' ? <Beacon /> : <GitHubIcon className="size-4" />}
-          {link.label[lang]}
-          <ArrowUpRight
-            size={15}
-            strokeWidth={1.7}
-            className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          />
-        </a>
-      ))}
+      {project.links.map((link) => {
+        const useCrystal = crystalDemo && link.kind === 'demo'
+        return (
+          <a
+            key={link.url}
+            href={link.url}
+            {...external}
+            className={`group ${useCrystal ? primaryPill : secondaryPill}`}
+          >
+            {link.kind === 'demo' ? <Beacon pulse /> : <GitHubIcon className="size-4" />}
+            {link.label[lang]}
+            <ArrowUpRight
+              size={15}
+              strokeWidth={1.8}
+              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </a>
+        )
+      })}
     </>
   )
 }
@@ -298,44 +339,50 @@ export function StudioProjects({
   openGallery,
   openCase,
 }: LanguageProps & { openGallery: OpenGallery; openCase: (project: ProjectItem) => void }) {
-  const [photo, setPhoto] = useState<string>('shcare-prototype')
-  const [stage, setStage] = useState<string | null>('01')
-  const reduced = useReducedMotion()
-
   const flagship = PROJECTS[0]
   const gallery = flagship.gallery ?? []
+  const [photo, setPhoto] = useState<string>(gallery[0]?.id ?? 'shcare-pcb-fab')
+  const [stage, setStage] = useState<string | null>('01')
+  const [projectFilter, setProjectFilter] = useState<'all' | 'iot' | 'ai'>('all')
+  const reduced = useReducedMotion()
+
   const photoIndex = Math.max(
     gallery.findIndex((item) => item.id === photo),
     0,
   )
   const media = gallery[photoIndex]
 
+  const secondaryProjects = PROJECTS.slice(1).filter((p) => {
+    if (projectFilter === 'all') return true
+    if (projectFilter === 'iot') return p.id === 'healthy365'
+    return p.id === 'maze-solver'
+  })
+
   return (
     <section id="projects" tabIndex={-1} className={chapter}>
       <div className={shell}>
-        {/* Shcare Flagship Header */}
+        {/* SECTION 2: SHCARE FLAGSHIP HARDWARE CASE STUDY */}
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-3xl">
-              <h2 className={heading}>{flagship.title[lang]}</h2>
               {flagship.badge && (
-                <p className="mt-3.5 inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 py-1 text-xs font-semibold text-[var(--ink-secondary)] sm:text-sm">
+                <SectionPill beacon pulse className="mb-3.5">
                   {flagship.badge[lang]}
-                </p>
+                </SectionPill>
               )}
+              <h2 className={heading}>{flagship.title[lang]}</h2>
               {flagship.overview && (
-                <p className={`${prose} mt-4 max-w-[66ch]`}>{flagship.overview[lang]}</p>
+                <p className={`${prose} mt-3.5 max-w-[66ch]`}>{flagship.overview[lang]}</p>
               )}
             </div>
             <div className="flex flex-wrap gap-2.5">
-              <ProjectLinks project={flagship} lang={lang} />
+              <ProjectLinks project={flagship} lang={lang} crystalDemo />
             </div>
           </div>
         </Reveal>
 
-        {/* Full-Width 1440px 7/5 Shcare Showcase */}
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 xl:gap-10">
-          {/* Left 7 Cols — Large Crisp Real Hardware Photo Viewer */}
+        <div className="mt-8 grid items-start gap-7 lg:grid-cols-12 xl:gap-9">
+          {/* Left 7 Cols — 5-Tab Liquid Glass Hardware Exhibition Stage */}
           <Reveal delay={0.05} className="min-w-0 lg:col-span-7">
             <Segments
               id="hardware-views"
@@ -346,57 +393,59 @@ export function StudioProjects({
             />
 
             <figure className="mt-4">
-              <button
-                type="button"
-                onClick={() => openGallery(gallery, photoIndex)}
-                aria-label={`${UI_COPY.inspectZoom[lang]}: ${media.shortLabel[lang]}`}
-                className="group flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] text-left transition duration-300 hover:border-[var(--border-hover)]"
-              >
-                <div
-                  className={`relative min-h-[340px] w-full overflow-hidden sm:min-h-[430px] lg:min-h-[490px] ${
-                    media.lightPaperBackdrop ? 'bg-[#f8fafc]' : 'bg-[#0b0e14]'
-                  }`}
+              <LiquidGlassCard className="rounded-[26px]" interactive={false}>
+                <button
+                  type="button"
+                  onClick={() => openGallery(gallery, photoIndex)}
+                  aria-label={`${UI_COPY.inspectZoom[lang]}: ${media.shortLabel[lang]}`}
+                  className="group flex w-full flex-col p-2.5 text-left sm:p-3"
                 >
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={media.id}
-                      initial={reduced ? false : { opacity: 0, scale: 1.02 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={reduced ? undefined : { opacity: 0 }}
-                      transition={{ duration: 0.34, ease: REVEAL_EASE }}
-                      className={`absolute inset-0 ${media.lightPaperBackdrop ? 'p-1' : 'p-2 sm:p-3'}`}
-                    >
-                      <HardwareImage
-                        src={media.src}
-                        fallbackSrc={media.fallbackSrc}
-                        filename={media.filename}
-                        lang={lang}
-                        alt={media.caption[lang]}
-                        variant={media.category}
-                        specTag={media.specTag}
-                        lightPaperBackdrop={media.lightPaperBackdrop}
-                        imgClassName="object-contain transition-transform duration-500 ease-[var(--ease-quint)] group-hover:scale-[1.03]"
-                        eager
-                      />
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+                  <div
+                    className={`relative min-h-[320px] w-full overflow-hidden rounded-[18px] border border-[var(--border-subtle)] sm:min-h-[410px] lg:min-h-[455px] ${
+                      media.lightPaperBackdrop ? 'schematic-paper' : 'bg-[#09101b]'
+                    }`}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={media.id}
+                        initial={reduced ? false : { opacity: 0, scale: 1.02 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={reduced ? undefined : { opacity: 0 }}
+                        transition={{ duration: 0.32, ease: REVEAL_EASE }}
+                        className={`absolute inset-0 ${media.lightPaperBackdrop ? 'p-1.5' : 'p-2 sm:p-3'}`}
+                      >
+                        <HardwareImage
+                          src={media.src}
+                          fallbackSrc={media.fallbackSrc}
+                          filename={media.filename}
+                          lang={lang}
+                          alt={media.caption[lang]}
+                          variant={media.category}
+                          specTag={media.specTag}
+                          lightPaperBackdrop={media.lightPaperBackdrop}
+                          imgClassName="object-contain transition-transform duration-500 ease-[var(--ease-quint)] group-hover:scale-[1.03]"
+                          eager
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
 
-                {/* Unobstructed Slim Spec & Zoom Bar below the Hardware Image */}
-                <div className="flex w-full items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-2.5">
-                  <span className="truncate font-mono text-xs font-medium tracking-wide text-[var(--ink-muted)] tabular-nums">
-                    {media.specTag ?? media.shortLabel[lang]}
-                  </span>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition group-hover:border-[var(--btn-secondary-border-hover)] group-hover:bg-[var(--btn-secondary-hover)]">
-                    <Maximize2 size={13} strokeWidth={1.7} />
-                    {UI_COPY.inspectZoom[lang]}
-                  </span>
-                </div>
-              </button>
+                  {/* Unobstructed Spec & Zoom Footer Bar */}
+                  <div className="mt-2.5 flex w-full items-center justify-between gap-3 px-1.5 py-0.5">
+                    <span className="truncate font-mono text-xs font-medium tracking-wide text-[var(--ink-muted)] tabular-nums">
+                      {media.specTag ?? media.shortLabel[lang]}
+                    </span>
+                    <span className="btn-liquid-glass inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition">
+                      <Maximize2 size={13} strokeWidth={1.7} />
+                      {UI_COPY.inspectZoom[lang]}
+                    </span>
+                  </div>
+                </button>
+              </LiquidGlassCard>
 
               <figcaption
                 aria-live="polite"
-                className="mt-3.5 flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--ink-secondary)]"
+                className="mt-3 flex flex-wrap items-baseline justify-between gap-2 px-1 text-sm text-[var(--ink-secondary)]"
               >
                 <span>{media.caption[lang]}</span>
                 <span className={meta}>
@@ -406,11 +455,11 @@ export function StudioProjects({
             </figure>
           </Reveal>
 
-          {/* Right 5 Cols — Live 60fps Waveform Console + 4-Stage Architecture */}
-          <Reveal delay={0.11} className="min-w-0 space-y-5 lg:col-span-5">
+          {/* Right 5 Cols — Adaptive 60fps PCG Oscilloscope + 4-Stage Pipeline */}
+          <Reveal delay={0.1} className="min-w-0 space-y-5 lg:col-span-5">
             <ShcarePcgMonitor lang={lang} />
 
-            <LiquidGlassCard className="rounded-2xl">
+            <LiquidGlassCard className="rounded-[24px]">
               <div className="p-5 sm:p-6">
                 <h3 className="mb-3.5 text-base font-bold tracking-tight text-[var(--ink-primary)] sm:text-lg">
                   {UI_COPY.caseStudyArchitecture[lang]}
@@ -426,13 +475,19 @@ export function StudioProjects({
                         onClick={() => setStage(expanded ? null : item.step)}
                         className="flex min-h-12 w-full items-center gap-3 py-2.5 text-left text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-text)]"
                       >
-                        <span className="font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                        <span
+                          className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold tabular-nums transition ${
+                            expanded
+                              ? 'bg-[var(--accent-primary)] text-white shadow-[0_0_16px_var(--wave-glow)]'
+                              : 'border border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--ink-muted)]'
+                          }`}
+                        >
                           {item.step}
                         </span>
                         <span className="flex-1">{item.title[lang]}</span>
                         <ChevronDown
                           size={17}
-                          strokeWidth={1.6}
+                          strokeWidth={1.65}
                           className={`shrink-0 text-[var(--ink-muted)] transition-transform duration-200 ${
                             expanded ? 'rotate-180 text-[var(--accent-text)]' : ''
                           }`}
@@ -446,7 +501,7 @@ export function StudioProjects({
                         }`}
                       >
                         <div className="overflow-hidden">
-                          <p className={`pb-3.5 pl-7 text-sm leading-relaxed ${soft}`}>
+                          <p className={`pb-3.5 pl-10 text-sm leading-relaxed ${soft}`}>
                             {item.summary[lang]}
                           </p>
                         </div>
@@ -454,38 +509,63 @@ export function StudioProjects({
                     </div>
                   )
                 })}
+
+                <div className="mt-2 border-t border-[var(--border-subtle)] pt-4">
+                  <button
+                    className="group inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-text)] transition hover:underline"
+                    type="button"
+                    onClick={() => openCase(flagship)}
+                  >
+                    {UI_COPY.readFullCaseStudy[lang]}
+                    <Orb />
+                  </button>
+                </div>
               </div>
             </LiquidGlassCard>
-
-            <button
-              className={`group ${secondaryPill} w-full justify-between text-left sm:w-auto`}
-              type="button"
-              onClick={() => openCase(flagship)}
-            >
-              {UI_COPY.readFullCaseStudy[lang]}
-              <Orb />
-            </button>
           </Reveal>
         </div>
 
-        <Reveal delay={0.14} className="mt-7">
+        <Reveal delay={0.14} className="mt-6">
           <Tags items={flagship.techStack} lang={lang} />
         </Reveal>
 
-        {/* Secondary Projects — Full-Width 7 + 5 Alignment with Bottom-Pinned Actions */}
-        <div className="mt-[clamp(4.5rem,8vw,7rem)]">
+        {/* SECTION 3: HANDS-ON ENGINEERING PROJECTS */}
+        <div className="mt-[clamp(4.5rem,7.5vw,7rem)]">
           <Reveal>
-            <h2 className={heading}>{UI_COPY.sectionSecondaryHeading[lang]}</h2>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div className="max-w-2xl">
+                <SectionPill className="mb-3">{UI_COPY.sectionSecondaryPill[lang]}</SectionPill>
+                <h2 className={heading}>{UI_COPY.sectionSecondaryHeading[lang]}</h2>
+                <p className={`${prose} mt-2.5`}>{UI_COPY.sectionSecondarySub[lang]}</p>
+              </div>
+              <Segments
+                id="project-filter"
+                label={lang === 'vi' ? 'Lọc dự án' : 'Filter projects'}
+                value={projectFilter}
+                onChange={setProjectFilter}
+                items={[
+                  { id: 'all', label: UI_COPY.projectFilterAll[lang] },
+                  { id: 'iot', label: UI_COPY.projectFilterIot[lang] },
+                  { id: 'ai', label: UI_COPY.projectFilterAi[lang] },
+                ]}
+              />
+            </div>
           </Reveal>
 
           <div className="mt-7 grid gap-6 lg:grid-cols-12">
-            {PROJECTS.slice(1).map((project, idx) => (
+            {secondaryProjects.map((project, idx) => (
               <Reveal
                 key={project.id}
                 delay={idx * 0.07}
-                className={`min-w-0 ${project.id === 'healthy365' ? 'lg:col-span-7' : 'lg:col-span-5'}`}
+                className={`min-w-0 ${
+                  secondaryProjects.length === 1
+                    ? 'lg:col-span-12'
+                    : project.id === 'healthy365'
+                      ? 'lg:col-span-7'
+                      : 'lg:col-span-5'
+                }`}
               >
-                <LiquidGlassCard as="article" className="h-full rounded-2xl">
+                <LiquidGlassCard as="article" className="h-full rounded-[26px]">
                   <div className="flex h-full flex-col gap-5 p-5 sm:p-6">
                     {project.id === 'healthy365' ? (
                       <Healthy365MicroMonitor lang={lang} />
@@ -494,8 +574,10 @@ export function StudioProjects({
                     )}
 
                     <div>
-                      <p className={meta}>{project.period[lang]}</p>
-                      <h3 className="mt-2 text-balance text-xl leading-snug font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+                      <p className={meta}>
+                        {project.period[lang]} · {project.role[lang]}
+                      </p>
+                      <h3 className="mt-1.5 text-balance text-xl leading-snug font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
                         {project.title[lang]}
                       </h3>
                     </div>
@@ -533,7 +615,7 @@ export function StudioProjects({
 }
 
 /* ==========================================================================
-   3. INTERNSHIP SECTION — Gapless Full-Width 12-Col Bento (2 Big + 4 Balanced)
+   4. INTERNSHIP SECTION — Dai Viet IoT Proof Panels + Glass-Framed 12-Col Bento
    ========================================================================== */
 export function StudioInternship({
   lang,
@@ -545,15 +627,25 @@ export function StudioInternship({
     <section id="internship" tabIndex={-1} className={chapter}>
       <div className={shell}>
         <Reveal>
-          <h2 className={`${heading} max-w-4xl`}>{UI_COPY.sectionInternshipHeading[lang]}</h2>
-          <p className="mt-4 inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-1.5 text-sm font-medium text-[var(--ink-secondary)]">
-            {INTERNSHIP.metadataPill[lang]}
-          </p>
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="max-w-3xl">
+              <SectionPill beacon className="mb-3">
+                {UI_COPY.sectionInternshipPill[lang]}
+              </SectionPill>
+              <h2 className={heading}>{UI_COPY.sectionInternshipHeading[lang]}</h2>
+              <p className={`${prose} mt-2.5 max-w-[65ch]`}>
+                {UI_COPY.sectionInternshipSub[lang]}
+              </p>
+            </div>
+            <span className="btn-liquid-glass inline-flex items-center rounded-full px-4 py-2 font-mono text-xs font-medium text-[var(--ink-secondary)]">
+              {INTERNSHIP.metadataPill[lang]}
+            </span>
+          </div>
         </Reveal>
 
         <div className="mt-8 grid gap-5 lg:grid-cols-12">
           <Reveal delay={0.05} className="lg:col-span-7">
-            <LiquidGlassCard className="h-full rounded-2xl">
+            <LiquidGlassCard className="h-full rounded-[24px]">
               <div className="space-y-3.5 p-6 sm:p-7">
                 <h3 className="text-lg font-bold text-[var(--ink-primary)] sm:text-xl">
                   {assembly.title[lang]}
@@ -568,32 +660,37 @@ export function StudioInternship({
           </Reveal>
 
           <Reveal delay={0.11} className="lg:col-span-5">
-            <LiquidGlassCard className="h-full rounded-2xl">
+            <LiquidGlassCard className="h-full rounded-[24px]">
               <div className="space-y-3.5 p-6 sm:p-7">
                 <h3 className="text-lg font-bold text-[var(--ink-primary)] sm:text-xl">
                   {fieldFaults.title[lang]}
                 </h3>
-                {fieldFaults.cases.map((item) => (
-                  <p className={prose} key={item.site.en}>
-                    <strong className="font-semibold text-[var(--ink-primary)]">
-                      {item.site[lang]}:
-                    </strong>{' '}
-                    {item.detail[lang]}
-                  </p>
-                ))}
+                <ul className="space-y-3">
+                  {fieldFaults.cases.map((item) => (
+                    <li key={item.site.en} className="flex gap-2.5 text-sm leading-relaxed sm:text-[15px]">
+                      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
+                      <p className={soft}>
+                        <strong className="font-semibold text-[var(--ink-primary)]">
+                          {item.site[lang]}:
+                        </strong>{' '}
+                        {item.detail[lang]}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </LiquidGlassCard>
           </Reveal>
         </div>
 
         <Reveal delay={0.12}>
-          <h3 className="mt-12 text-xl font-bold tracking-tight text-[var(--ink-primary)]">
+          <h3 className="mt-10 text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
             {UI_COPY.fieldGalleryTitle[lang]}
           </h3>
         </Reveal>
 
-        {/* Gapless 12-Col Bento: Row 1 = 2x col-span-6 (16/10), Row 2 = 4x col-span-3 (4/3) */}
-        <div className="mt-5 grid grid-flow-dense grid-cols-1 gap-5 md:grid-cols-12">
+        {/* Gapless 12-Col Liquid-Glass-Framed Bento: Row 1 = 2x col-span-6, Row 2 = 4x col-span-3 */}
+        <div className="mt-4 grid grid-flow-dense grid-cols-1 gap-5 md:grid-cols-12">
           {INTERNSHIP.gallery.map((item, index) => {
             const isTopRow = index < 2
             const isSchematic = Boolean(item.lightPaperBackdrop)
@@ -604,45 +701,48 @@ export function StudioInternship({
                 className={`min-w-0 ${isTopRow ? 'md:col-span-6' : 'md:col-span-3'}`}
               >
                 <figure className="flex h-full flex-col">
-                  <button
-                    type="button"
-                    onClick={() => openGallery(INTERNSHIP.gallery, index)}
-                    aria-label={`${UI_COPY.inspectZoom[lang]}: ${item.shortLabel[lang]}`}
-                    className="group relative block w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] text-left transition duration-300 hover:border-[var(--border-hover)]"
-                  >
-                    <div
-                      className={`relative w-full overflow-hidden ${
-                        isTopRow ? 'aspect-[16/10]' : 'aspect-[4/3]'
-                      } ${isSchematic ? 'bg-[#f8fafc] p-2' : 'bg-[#0b0e14]'}`}
+                  <LiquidGlassCard className="rounded-[22px] p-2" interactive={false}>
+                    <button
+                      type="button"
+                      onClick={() => openGallery(INTERNSHIP.gallery, index)}
+                      aria-label={`${UI_COPY.inspectZoom[lang]}: ${item.shortLabel[lang]}`}
+                      className="group relative block w-full overflow-hidden rounded-[15px] text-left"
                     >
-                      <div className={`h-full w-full overflow-hidden ${isSchematic ? 'rounded-lg' : ''}`}>
-                        <HardwareImage
-                          src={item.src}
-                          fallbackSrc={item.fallbackSrc}
-                          filename={item.filename}
-                          alt={item.caption[lang]}
-                          specTag={item.specTag}
-                          lang={lang}
-                          variant={item.category}
-                          lightPaperBackdrop={isSchematic}
-                          imgClassName={`${
-                            isSchematic ? 'object-contain' : 'object-cover'
-                          } transition-transform duration-500 ease-[var(--ease-quint)] group-hover:scale-[1.04]`}
-                        />
-                      </div>
-                      {/* Floating Frosted Caption/Zoom Pill directly over Photo */}
-                      <span className="photo-chip-glass absolute bottom-2.5 left-2.5 max-w-[calc(100%-3.75rem)] truncate rounded-full px-2.5 py-1 text-xs font-medium">
-                        {item.shortLabel[lang]}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="photo-chip-glass absolute right-2.5 bottom-2.5 grid size-8 place-items-center rounded-full transition group-hover:scale-105"
+                      <div
+                        className={`relative w-full overflow-hidden ${
+                          isTopRow ? 'aspect-[16/10]' : 'aspect-[4/3]'
+                        } ${isSchematic ? 'schematic-paper p-2' : 'bg-[#09101b]'}`}
                       >
-                        <Maximize2 size={14} strokeWidth={1.6} />
-                      </span>
-                    </div>
-                  </button>
-                  <figcaption className={`mt-2.5 text-sm leading-relaxed ${soft}`}>
+                        <div
+                          className={`h-full w-full overflow-hidden ${isSchematic ? 'rounded-lg' : ''}`}
+                        >
+                          <HardwareImage
+                            src={item.src}
+                            fallbackSrc={item.fallbackSrc}
+                            filename={item.filename}
+                            alt={item.caption[lang]}
+                            specTag={item.specTag}
+                            lang={lang}
+                            variant={item.category}
+                            lightPaperBackdrop={isSchematic}
+                            imgClassName={`${
+                              isSchematic ? 'object-contain' : 'object-cover'
+                            } transition-transform duration-500 ease-[var(--ease-quint)] group-hover:scale-[1.04]`}
+                          />
+                        </div>
+                        <span className="photo-chip-glass absolute bottom-2.5 left-2.5 max-w-[calc(100%-3.75rem)] truncate rounded-full px-3 py-1 text-xs font-semibold">
+                          {item.shortLabel[lang]}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="photo-chip-glass absolute right-2.5 bottom-2.5 grid size-8 place-items-center rounded-full transition group-hover:scale-105"
+                        >
+                          <Maximize2 size={14} strokeWidth={1.65} />
+                        </span>
+                      </div>
+                    </button>
+                  </LiquidGlassCard>
+                  <figcaption className={`mt-2.5 px-1 text-xs leading-relaxed sm:text-sm ${soft}`}>
                     {item.caption[lang]}
                   </figcaption>
                 </figure>
@@ -656,7 +756,7 @@ export function StudioInternship({
 }
 
 /* ==========================================================================
-   4. SKILLS, EDUCATION & CAREER OBJECTIVES
+   5. SKILLS, EDUCATION & SMART CAREER OBJECTIVES
    ========================================================================== */
 const skillIcons = {
   embedded: Cpu,
@@ -672,8 +772,12 @@ export function StudioSkills({ lang }: LanguageProps) {
     <section id="skills" tabIndex={-1} className={chapter}>
       <div className={shell}>
         <Reveal>
-          <h2 className={heading}>{UI_COPY.sectionSkillsHeading[lang]}</h2>
-          <div className="mt-6">
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="max-w-lg xl:max-w-[500px]">
+              <SectionPill className="mb-3">{UI_COPY.sectionSkillsPill[lang]}</SectionPill>
+              <h2 className={heading}>{UI_COPY.sectionSkillsHeading[lang]}</h2>
+              <p className={`${prose} mt-2.5`}>{UI_COPY.sectionSkillsSub[lang]}</p>
+            </div>
             <Segments
               id="skills-filter"
               label={lang === 'vi' ? 'Lọc kỹ năng' : 'Filter skills'}
@@ -688,6 +792,7 @@ export function StudioSkills({ lang }: LanguageProps) {
               ]}
             />
           </div>
+          <p className="mt-3 text-xs text-[var(--ink-muted)]">{UI_COPY.skillsHonestyNote[lang]}</p>
         </Reveal>
 
         <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -700,11 +805,11 @@ export function StudioSkills({ lang }: LanguageProps) {
                   delay={idx * 0.05}
                   className={filter === 'all' ? '' : 'md:col-span-2'}
                 >
-                  <LiquidGlassCard className="h-full rounded-2xl">
+                  <LiquidGlassCard className="h-full rounded-[24px]">
                     <div className="p-6 sm:p-7">
-                      <h3 className="mb-4 flex items-center gap-2.5 text-lg font-bold text-[var(--ink-primary)]">
-                        <span className="grid size-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                          <Icon size={18} strokeWidth={1.7} />
+                      <h3 className="mb-4 flex items-center gap-3 text-lg font-bold text-[var(--ink-primary)]">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                          <Icon size={18} strokeWidth={1.75} />
                         </span>
                         {category.title[lang]}
                       </h3>
@@ -723,14 +828,14 @@ export function StudioSkills({ lang }: LanguageProps) {
           )}
         </div>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-2">
+        <div className="mt-7 grid gap-5 lg:grid-cols-2">
           <Reveal delay={0.05}>
-            <LiquidGlassCard className="h-full rounded-2xl">
+            <LiquidGlassCard className="h-full rounded-[24px]">
               <div className="space-y-3.5 p-6 sm:p-7">
                 <h3 className="text-xl font-bold text-[var(--ink-primary)]">
                   {UI_COPY.educationCardHeading[lang]}
                 </h3>
-                <p className="text-base font-semibold text-[var(--ink-primary)]">
+                <p className="text-base font-bold text-[var(--ink-primary)]">
                   {EDUCATION.university[lang]}
                 </p>
                 <p className={prose}>{EDUCATION.degreeLine[lang]}</p>
@@ -759,7 +864,7 @@ export function StudioSkills({ lang }: LanguageProps) {
           </Reveal>
 
           <Reveal delay={0.11}>
-            <LiquidGlassCard className="h-full rounded-2xl">
+            <LiquidGlassCard className="h-full rounded-[24px]">
               <div className="p-6 sm:p-7">
                 <h3 className="text-xl font-bold text-[var(--ink-primary)]">
                   {UI_COPY.objectivesCardHeading[lang]}
@@ -785,7 +890,7 @@ export function StudioSkills({ lang }: LanguageProps) {
 }
 
 /* ==========================================================================
-   5. CONTACT & HARVARD CV CONSOLE
+   6. CLOSING CONTACT CONSOLE & DUAL HARVARD ATS CV CARDS
    ========================================================================== */
 export function StudioContact(props: ContactProps) {
   const { lang, copied } = props
@@ -794,25 +899,43 @@ export function StudioContact(props: ContactProps) {
   return (
     <section id="contact" tabIndex={-1} className={chapter}>
       <div className={shell}>
-        <Reveal>
-          <LiquidGlassCard className="rounded-2xl">
-            <div className="grid gap-10 p-5 sm:p-8 lg:grid-cols-12 lg:p-10 xl:p-12">
+        <Reveal className="mb-6 flex justify-center">
+          <SectionPill beacon pulse>
+            {UI_COPY.sectionContactPill[lang]}
+          </SectionPill>
+        </Reveal>
+
+        <Reveal delay={0.05}>
+          <LiquidGlassCard className="rounded-[32px]">
+            <div className="grid items-center gap-9 p-5 sm:p-8 lg:grid-cols-12 lg:p-10 xl:p-12">
               <div className="min-w-0 lg:col-span-7">
-                <h2 className="max-w-[26ch] text-balance text-[clamp(1.45rem,2.5vw,2.35rem)] leading-[1.2] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
+                <span className="btn-liquid-glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-primary)]">
+                  <Beacon pulse />
+                  {UI_COPY.contactAvailablePill[lang]}
+                </span>
+
+                <h2 className="mt-4 max-w-[22ch] text-balance text-[clamp(1.6rem,2.9vw,2.45rem)] leading-[1.16] font-extrabold tracking-[-0.03em] text-[var(--ink-primary)]">
                   {UI_COPY.sectionContactHeading[lang]}
                 </h2>
-                <div className="mt-7 grid gap-3">
+
+                <p className={`${prose} mt-3.5 max-w-[56ch]`}>{UI_COPY.sectionContactSub[lang]}</p>
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   {(['email', 'phone'] as const).map((key) => {
                     const value = key === 'email' ? PROFILE.email : PROFILE.phone[lang]
                     const Icon = key === 'email' ? Mail : Phone
                     return (
-                      <div key={key} className="flex min-w-0 items-center gap-2.5">
+                      <div key={key} className="flex min-w-0 items-center gap-2">
                         <button
                           type="button"
-                          className={`${secondaryPill} min-w-0 justify-start px-3.5 text-left sm:px-5`}
+                          className="btn-liquid-glass inline-flex min-h-11 min-w-0 items-center justify-start gap-2.5 rounded-full px-3.5 py-2 text-left text-sm font-semibold text-[var(--ink-primary)] transition hover:-translate-y-0.5 active:scale-[0.97] sm:px-4"
                           onClick={() => copyValue(props, key)}
                           aria-label={`${(key === 'email' ? UI_COPY.copyEmail : UI_COPY.copyPhone)[lang]}: ${value}`}
                         >
+                          <Icon size={15} strokeWidth={1.7} className="shrink-0 text-[var(--ink-muted)]" />
+                          <span className="min-w-0 font-mono text-[10.5px] sm:text-[13px] [overflow-wrap:anywhere]">
+                            {copied === key ? UI_COPY.copied[lang] : value}
+                          </span>
                           <AnimatePresence mode="wait" initial={false}>
                             <motion.span
                               key={copied === key ? 'checked' : 'copy'}
@@ -824,18 +947,15 @@ export function StudioContact(props: ContactProps) {
                             >
                               {copied === key ? (
                                 <Check
-                                  size={16}
-                                  strokeWidth={2}
+                                  size={15}
+                                  strokeWidth={2.1}
                                   className="text-[var(--telemetry-emerald)]"
                                 />
                               ) : (
-                                <Copy size={16} strokeWidth={1.6} />
+                                <Copy size={14} strokeWidth={1.65} className="text-[var(--ink-muted)]" />
                               )}
                             </motion.span>
                           </AnimatePresence>
-                          <span className="min-w-0 font-mono text-[10.5px] sm:text-sm [overflow-wrap:anywhere]">
-                            {copied === key ? UI_COPY.copied[lang] : value}
-                          </span>
                         </button>
                         <a
                           href={key === 'email' ? `mailto:${value}` : `tel:${PROFILE.phone.rawTel}`}
@@ -850,46 +970,64 @@ export function StudioContact(props: ContactProps) {
                                 : 'Call'
                           }
                         >
-                          <Icon size={18} strokeWidth={1.6} />
+                          <ArrowUpRight size={16} strokeWidth={1.7} />
                         </a>
                       </div>
                     )
                   })}
                 </div>
+
                 <div className="mt-6">
-                  <SocialLinks lang={lang} live />
+                  <SocialLinks lang={lang} variant="contact" />
                 </div>
               </div>
 
-              <div className="grid min-w-0 grid-cols-2 items-stretch gap-3 sm:gap-4 lg:col-span-5">
+              {/* Dual Tactile Liquid Glass Harvard ATS CV Preview Cards */}
+              <div className="grid min-w-0 grid-cols-1 items-stretch gap-3.5 min-[440px]:grid-cols-2 sm:gap-4 lg:col-span-5">
                 {(['vi', 'en'] as const).map((language) => (
                   <CvLink
                     key={language}
                     language={language}
                     lang={lang}
-                    className="flex h-full min-w-0 flex-col items-start justify-between gap-4 rounded-2xl border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--btn-secondary-border-hover)] hover:bg-[var(--btn-secondary-hover)] active:scale-[0.98] sm:p-5"
+                    className="liquid-glass-recessed flex h-full min-w-0 flex-col justify-between gap-4 rounded-[24px] p-4 transition duration-250 ease-[var(--ease-quint)] hover:-translate-y-1 hover:border-[var(--border-hover)] active:scale-[0.98]"
                   >
-                    <span
+                    {/* Crisp Miniature White Harvard ATS Paper Preview */}
+                    <div
                       aria-hidden="true"
-                      className="mx-auto flex aspect-[0.78] w-full max-w-24 flex-col gap-1 rounded-md border border-slate-300/80 bg-[#f8fafc] p-2.5 text-[#0f172a] shadow-xs"
+                      className="mx-auto flex aspect-[0.76] w-full max-w-[132px] flex-col rounded-xl bg-white p-3 text-[#0f172a] shadow-[0_12px_28px_-10px_rgba(15,23,42,0.38)]"
                     >
-                      <span className="mx-auto mb-1 block h-1 w-1/2 rounded bg-current" />
-                      {[1, 2, 3].map((i) => (
-                        <span key={i} className="mt-1 grid gap-1">
-                          <span className="h-[2px] w-2/5 bg-current/60" />
-                          <span className="h-px w-full bg-current/30" />
-                          <span className="h-px w-4/5 bg-current/30" />
+                      <span className="text-center text-[7px] font-extrabold tracking-tight uppercase">
+                        {language === 'vi' ? 'NGUYỄN GIA BẢO' : 'NGUYEN GIA BAO'}
+                      </span>
+                      <span className="mt-0.5 border-b border-slate-200 pb-1 text-center text-[5px] text-slate-500">
+                        Embedded · IoT · bao.id.vn
+                      </span>
+                      {[1, 2, 3].map((block) => (
+                        <span key={block} className="mt-1.5 grid gap-1">
+                          <span className="h-[2.5px] w-2/5 rounded-full bg-slate-800/70" />
+                          <span className="h-[1.5px] w-full rounded-full bg-slate-300" />
+                          <span className="h-[1.5px] w-5/6 rounded-full bg-slate-300" />
+                          <span className="h-[1.5px] w-3/4 rounded-full bg-slate-200" />
                         </span>
                       ))}
-                    </span>
-                    <div className="w-full space-y-1">
-                      <span className="block font-mono text-[10px] font-semibold tracking-tight whitespace-nowrap text-[var(--ink-muted)] sm:text-[11px]">
+                    </div>
+
+                    <div className="w-full space-y-2">
+                      <span className="inline-block rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-tight whitespace-nowrap text-[var(--accent-text)] uppercase">
                         {PROFILE.cv[language].badge}
                       </span>
-                      <span className="flex w-full items-center justify-between gap-1 text-sm font-semibold text-[var(--ink-primary)]">
-                        <span>{PROFILE.cv[language].fullLabel}</span>
-                        <Orb download />
-                      </span>
+                      <div className="flex min-h-[2.5rem] items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold leading-snug text-[var(--ink-primary)] sm:text-sm">
+                          {PROFILE.cv[language].fullLabel}
+                        </span>
+                        <span className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-primary)] transition group-hover:scale-105">
+                          <ArrowDownToLine
+                            size={15}
+                            strokeWidth={1.85}
+                            className="transition-transform duration-200 group-hover:translate-y-0.5"
+                          />
+                        </span>
+                      </div>
                     </div>
                   </CvLink>
                 ))}
@@ -906,10 +1044,11 @@ export function StudioFooter({ lang }: LanguageProps) {
   return (
     <footer className="border-t border-[var(--border-subtle)]">
       <div
-        className={`${shell} flex flex-wrap items-center justify-between gap-3 py-6 text-sm ${soft}`}
+        className={`${shell} flex flex-wrap items-center justify-between gap-3 py-6 text-xs sm:text-sm ${soft}`}
       >
-        <p>
-          © {new Date().getFullYear()} {PROFILE.name[lang]} · {PROFILE.location[lang]}
+        <p className="font-mono">
+          © {new Date().getFullYear()} {PROFILE.name[lang]} · {PROFILE.location[lang]} ·{' '}
+          {PROFILE.domain}
         </p>
         <a href="#profile" className={secondaryPill}>
           {UI_COPY.backToTop[lang]}

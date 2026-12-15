@@ -33,7 +33,7 @@ export default function CaseStudyModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#07090d]/82 p-4 backdrop-blur-xl sm:p-6"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#060a11]/78 p-4 backdrop-blur-2xl sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={project.title[lang]}
@@ -46,8 +46,14 @@ export default function CaseStudyModal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-            className="precision-card-elevated flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+            className="liquid-glass-elevated relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px]"
           >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px"
+              style={{ background: 'var(--glass-top-gleam)' }}
+            />
+
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-7 sm:py-5">
               <div className="min-w-0">
                 <p className="font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
@@ -61,7 +67,7 @@ export default function CaseStudyModal({
                 type="button"
                 onClick={onClose}
                 data-dialog-close
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] text-[var(--ink-primary)] transition hover:border-[var(--btn-secondary-border-hover)] hover:bg-[var(--btn-secondary-hover)] active:scale-[0.96]"
+                className="btn-liquid-glass inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--ink-primary)] transition active:scale-[0.96]"
                 aria-label={UI_COPY.closeModal[lang]}
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
@@ -70,7 +76,7 @@ export default function CaseStudyModal({
 
             <div className="space-y-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="precision-card-subtle rounded-xl p-4">
+                <div className="liquid-glass-recessed rounded-2xl p-4">
                   <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                     {UI_COPY.caseStudyProblem[lang]}
                   </h4>
@@ -78,7 +84,7 @@ export default function CaseStudyModal({
                     {project.caseStudy.problem[lang]}
                   </p>
                 </div>
-                <div className="precision-card-subtle rounded-xl p-4">
+                <div className="liquid-glass-recessed rounded-2xl p-4">
                   <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                     {UI_COPY.caseStudyArchitecture[lang]}
                   </h4>
@@ -101,9 +107,9 @@ export default function CaseStudyModal({
                         onClick={() =>
                           onOpenLightbox(project.caseStudy.modalDiagrams ?? [], idx)
                         }
-                        className="group overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--border-hover)]"
+                        className="liquid-glass-recessed group overflow-hidden rounded-2xl p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--border-hover)]"
                       >
-                        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[#f8fafc] p-2">
+                        <div className="schematic-paper relative aspect-[16/10] overflow-hidden rounded-xl p-2">
                           <HardwareImage
                             src={diagram.src}
                             fallbackSrc={diagram.fallbackSrc}
@@ -114,8 +120,8 @@ export default function CaseStudyModal({
                             variant="schematic"
                             lightPaperBackdrop
                           />
-                          <span className="absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-900/15 bg-slate-950/80 text-white backdrop-blur-sm transition group-hover:scale-105">
-                            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <span className="photo-chip-glass absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full transition group-hover:scale-105">
+                            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                           </span>
                         </div>
                         <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)]">
@@ -144,7 +150,7 @@ export default function CaseStudyModal({
                 </ul>
               </div>
 
-              <div className="precision-card-subtle rounded-xl p-4">
+              <div className="liquid-glass-recessed rounded-2xl p-4">
                 <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                   {UI_COPY.caseStudyLearnings[lang]}
                 </h4>
@@ -170,7 +176,7 @@ export default function CaseStudyModal({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] px-4 text-sm font-semibold text-[var(--ink-primary)] transition hover:border-[var(--btn-secondary-border-hover)] hover:bg-[var(--btn-secondary-hover)] active:scale-[0.97]"
+                    className="btn-liquid-glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--ink-primary)] transition hover:-translate-y-0.5 active:scale-[0.97]"
                   >
                     {link.kind === 'demo' ? (
                       <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
