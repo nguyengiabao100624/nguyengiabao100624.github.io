@@ -16,24 +16,22 @@ interface ImageLightboxProps {
 
 const ZOOM_LEVELS = [1, 1.75, 2.5] as const
 
+// Pure GPU-composited directional glide (zero filter:blur() FBO allocations)
 const SLIDE_VARIANTS = {
   enter: (dir: 1 | -1) => ({
     opacity: 0,
-    x: dir * 76,
-    scale: 0.955,
-    filter: 'blur(6px)',
+    x: dir * 68,
+    scale: 0.96,
   }),
   center: {
     opacity: 1,
     x: 0,
     scale: 1,
-    filter: 'blur(0px)',
   },
   exit: (dir: 1 | -1) => ({
     opacity: 0,
-    x: -dir * 72,
-    scale: 0.95,
-    filter: 'blur(6px)',
+    x: -dir * 64,
+    scale: 0.955,
   }),
 }
 
@@ -121,7 +119,7 @@ export default function ImageLightbox({
   }, [isOpen, goPrev, goNext, zoomIn, zoomOut])
 
   const controlOrbClass =
-    'photo-chip-glass inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:brightness-125 active:translate-y-0 active:scale-[0.93] disabled:pointer-events-none disabled:opacity-35'
+    'photo-chip-glass inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:brightness-125 active:translate-y-0 active:scale-[0.93] disabled:pointer-events-none disabled:opacity-35 sm:size-10'
 
   return (
     <AnimatePresence>
@@ -133,21 +131,21 @@ export default function ImageLightbox({
           initial={motionOff ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: motionOff ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[70] flex flex-col bg-[#060a11]/86 backdrop-blur-2xl"
+          transition={{ duration: motionOff ? 0.01 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[70] flex flex-col overflow-hidden bg-[#060a11]/92 sm:bg-[#060a11]/86 md:backdrop-blur-2xl"
           role="dialog"
           aria-modal="true"
           aria-label={current.caption[lang]}
         >
           {/* Top Frosted Optical Liquid Glass Toolbar */}
-          <div className="relative flex items-center justify-between gap-3 border-b border-white/12 bg-[#0b1220]/76 px-4 py-3 backdrop-blur-xl sm:px-6">
+          <div className="relative flex items-center justify-between gap-2 border-b border-white/12 bg-[#0b1220]/82 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 md:backdrop-blur-xl">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-10 top-0 h-px opacity-45"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-45 sm:inset-x-10"
               style={{ background: 'var(--glass-top-gleam)' }}
             />
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="shrink-0 rounded-full border border-sky-400/30 bg-sky-400/15 px-3 py-0.5 font-mono text-xs font-semibold text-sky-300 tabular-nums">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <span className="shrink-0 rounded-full border border-sky-400/30 bg-sky-400/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-300 tabular-nums sm:px-3 sm:text-xs">
                 {activeIndex + 1} / {items.length}
               </span>
               {current.specTag && (
@@ -155,12 +153,12 @@ export default function ImageLightbox({
                   {current.specTag}
                 </span>
               )}
-              <p className="truncate text-sm font-medium text-slate-100">
+              <p className="truncate text-xs font-medium text-slate-100 sm:text-sm">
                 {current.shortLabel[lang]}
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={zoomOut}
@@ -173,7 +171,7 @@ export default function ImageLightbox({
               <button
                 type="button"
                 onClick={() => setZoomIdx(0)}
-                className="photo-chip-glass inline-flex h-10 min-w-[60px] cursor-pointer items-center justify-center rounded-full px-2.5 font-mono text-xs font-semibold tabular-nums transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:brightness-125 active:translate-y-0 active:scale-[0.95]"
+                className="photo-chip-glass inline-flex h-9 min-w-[52px] cursor-pointer items-center justify-center rounded-full px-2 font-mono text-[11px] font-semibold tabular-nums transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:brightness-125 active:translate-y-0 active:scale-[0.95] sm:h-10 sm:min-w-[60px] sm:px-2.5 sm:text-xs"
                 aria-label={UI_COPY.zoomReset[lang]}
               >
                 {Math.round(zoom * 100)}%
@@ -201,7 +199,7 @@ export default function ImageLightbox({
                 type="button"
                 onClick={onClose}
                 data-dialog-close
-                className={`${controlOrbClass} ml-1`}
+                className={`${controlOrbClass} ml-0.5 sm:ml-1`}
                 aria-label={UI_COPY.closeLightbox[lang]}
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
@@ -216,24 +214,24 @@ export default function ImageLightbox({
                 <button
                   type="button"
                   onClick={goPrev}
-                  className="photo-chip-glass absolute left-3 z-20 inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:scale-105 hover:brightness-125 active:translate-y-0 active:scale-[0.92] sm:left-5"
+                  className="photo-chip-glass absolute left-2 z-20 inline-flex size-9 cursor-pointer items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:scale-105 hover:brightness-125 active:translate-y-0 active:scale-[0.92] sm:left-5 sm:size-11"
                   aria-label={UI_COPY.prevPhoto[lang]}
                 >
-                  <ChevronLeft className="h-5 w-5" strokeWidth={1.65} />
+                  <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.65} />
                 </button>
                 <button
                   type="button"
                   onClick={goNext}
-                  className="photo-chip-glass absolute right-3 z-20 inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:scale-105 hover:brightness-125 active:translate-y-0 active:scale-[0.92] sm:right-5"
+                  className="photo-chip-glass absolute right-2 z-20 inline-flex size-9 cursor-pointer items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:scale-105 hover:brightness-125 active:translate-y-0 active:scale-[0.92] sm:right-5 sm:size-11"
                   aria-label={UI_COPY.nextPhoto[lang]}
                 >
-                  <ChevronRight className="h-5 w-5" strokeWidth={1.65} />
+                  <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={1.65} />
                 </button>
               </>
             )}
 
             <div
-              className={`flex h-full w-full p-4 sm:p-8 ${
+              className={`flex h-full w-full p-2.5 sm:p-8 ${
                 zoom > 1
                   ? 'items-start justify-start overflow-auto'
                   : 'items-center justify-center overflow-hidden'
@@ -251,18 +249,17 @@ export default function ImageLightbox({
                   animate="center"
                   exit={motionOff ? undefined : 'exit'}
                   transition={{
-                    x: { type: 'spring', stiffness: 270, damping: 25, mass: 0.9 },
-                    scale: { type: 'spring', stiffness: 290, damping: 27 },
-                    opacity: { duration: 0.22 },
-                    filter: { duration: 0.26 },
+                    x: { type: 'spring', stiffness: 280, damping: 26, mass: 0.9 },
+                    scale: { type: 'spring', stiffness: 300, damping: 28 },
+                    opacity: { duration: 0.2 },
                   }}
                   onClick={cycleZoom}
                   style={{
                     width: zoom === 1 ? 'min(100%, 1080px)' : `${Math.round(zoom * 980)}px`,
                     height: zoom === 1 ? 'min(100%, 70vh)' : `${Math.round(zoom * 560)}px`,
                   }}
-                  className={`relative shrink-0 overflow-hidden rounded-[24px] border border-white/20 shadow-[0_28px_68px_-18px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[width,height] duration-250 ease-[var(--ease-expo)] ${
-                    current.lightPaperBackdrop ? 'schematic-paper p-3' : 'bg-[#090d14]'
+                  className={`relative shrink-0 overflow-hidden rounded-[18px] border border-white/20 shadow-[0_28px_68px_-18px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[width,height] duration-250 ease-[var(--ease-expo)] sm:rounded-[24px] ${
+                    current.lightPaperBackdrop ? 'schematic-paper p-2 sm:p-3' : 'bg-[#090d14]'
                   } ${zoom < 2.5 ? 'cursor-zoom-in' : 'cursor-zoom-out'}`}
                 >
                   <HardwareImage
@@ -282,8 +279,8 @@ export default function ImageLightbox({
                       key={`lb-wave-${slideSeq}`}
                       aria-hidden="true"
                       initial={{ x: navDir > 0 ? '-120%' : '120%', opacity: 0 }}
-                      animate={{ x: navDir > 0 ? '260%' : '-160%', opacity: [0, 0.55, 0] }}
-                      transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
+                      animate={{ x: navDir > 0 ? '260%' : '-160%', opacity: [0, 0.52, 0] }}
+                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                       className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[34%] -skew-x-12"
                       style={{
                         background:
@@ -297,10 +294,12 @@ export default function ImageLightbox({
           </div>
 
           {/* Caption, Keyboard Chips & Tactile Thumbnail Strip */}
-          <div className="border-t border-white/12 bg-[#0b1220]/76 px-4 py-3.5 backdrop-blur-xl sm:px-6">
-            <div className="mx-auto flex max-w-5xl flex-col gap-3">
+          <div className="border-t border-white/12 bg-[#0b1220]/82 px-3 py-2.5 sm:px-6 sm:py-3.5 md:backdrop-blur-xl">
+            <div className="mx-auto flex max-w-5xl flex-col gap-2.5 sm:gap-3">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <p className="text-sm leading-relaxed text-slate-200">{current.caption[lang]}</p>
+                <p className="line-clamp-3 text-xs leading-relaxed text-slate-200 sm:line-clamp-none sm:text-sm">
+                  {current.caption[lang]}
+                </p>
                 <div className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] text-slate-400 sm:flex">
                   <kbd className="rounded-md border border-white/15 bg-white/8 px-1.5 py-0.5 text-slate-200">
                     ←
@@ -315,7 +314,7 @@ export default function ImageLightbox({
               </div>
 
               {items.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pt-0.5 pb-0.5">
+                <div className="flex gap-2 overflow-x-auto pt-0.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {items.map((item, index) => {
                     const selected = index === activeIndex
                     return (
@@ -323,7 +322,7 @@ export default function ImageLightbox({
                         key={item.id}
                         type="button"
                         onClick={() => selectIndex(index)}
-                        className={`group relative h-14 w-20 shrink-0 cursor-pointer overflow-hidden rounded-xl border transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.95] ${
+                        className={`group relative h-12 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.95] sm:h-14 sm:w-20 ${
                           selected
                             ? 'border-sky-400 ring-2 ring-sky-400/35'
                             : 'border-white/14 opacity-65 hover:border-white/30 hover:opacity-100'

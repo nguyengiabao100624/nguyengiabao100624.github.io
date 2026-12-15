@@ -20,7 +20,7 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { useTheme } from '@/hooks/useTheme'
 
 export default function App() {
-  const { lang, setLang } = useLanguage()
+  const { lang, pillLang, isTransitioning, setLang } = useLanguage()
   const { theme, toggleTheme } = useTheme()
   const { copiedKey, toastMessage, copyText, dismissToast } = useCopyFeedback()
 
@@ -47,20 +47,26 @@ export default function App() {
         <StudioLightBackdrop />
         <StudioHeader
           lang={lang}
+          pillLang={pillLang}
           setLang={setLang}
           theme={theme}
           toggleTheme={toggleTheme}
           active={activeSection}
         />
 
-        <main id="main-content" tabIndex={-1}>
-          <StudioHero lang={lang} copied={copiedKey} copy={copyText} />
-          <StudioProjects lang={lang} openGallery={handleOpenLightbox} openCase={setProject} />
-          <StudioInternship lang={lang} openGallery={handleOpenLightbox} />
-          <StudioSkills lang={lang} />
-          <StudioContact lang={lang} copied={copiedKey} copy={copyText} />
-        </main>
-        <StudioFooter lang={lang} />
+        <div
+          data-lang-transition={isTransitioning ? 'switching' : 'idle'}
+          className={`lang-transition-stage ${isTransitioning ? 'is-switching' : ''}`}
+        >
+          <main id="main-content" tabIndex={-1}>
+            <StudioHero lang={lang} copied={copiedKey} copy={copyText} />
+            <StudioProjects lang={lang} openGallery={handleOpenLightbox} openCase={setProject} />
+            <StudioInternship lang={lang} openGallery={handleOpenLightbox} />
+            <StudioSkills lang={lang} />
+            <StudioContact lang={lang} copied={copiedKey} copy={copyText} />
+          </main>
+          <StudioFooter lang={lang} />
+        </div>
 
         <CaseStudyModal
           project={project}
@@ -77,7 +83,7 @@ export default function App() {
           onSelect={setLightboxIndex}
         />
 
-        <Toast key={lang} lang={lang} message={toastMessage} onDismiss={dismissToast} />
+        <Toast lang={lang} message={toastMessage} onDismiss={dismissToast} />
       </div>
     </MotionConfig>
   )

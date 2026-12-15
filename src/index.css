@@ -399,19 +399,19 @@
    ========================================================================== */
 .liquid-glass {
   background: var(--bg-card);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
-  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(16px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(185%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   transition:
-    border-color 260ms var(--ease-quint),
-    box-shadow 320ms var(--ease-quint),
-    transform 320ms var(--ease-liquid);
+    border-color 240ms var(--ease-quint),
+    box-shadow 280ms var(--ease-quint),
+    transform 280ms var(--ease-quint);
 }
 
 [data-theme='light'] .liquid-glass {
-  -webkit-backdrop-filter: blur(24px) saturate(210%);
-  backdrop-filter: blur(24px) saturate(210%);
+  -webkit-backdrop-filter: blur(16px) saturate(205%);
+  backdrop-filter: blur(16px) saturate(205%);
 }
 
 .liquid-glass:hover {
@@ -420,16 +420,15 @@
 
 .liquid-glass-elevated {
   background: var(--bg-card-elevated);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
+/* Nested inside already-blurred .liquid-glass cards: skip redundant nested backdrop-filter pass */
 .liquid-glass-recessed {
   background: var(--bg-recessed);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: blur(16px) saturate(180%);
   border: 1px solid var(--border-subtle);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
@@ -445,15 +444,15 @@
 /* Floating Full-Pill Optical Liquid Glass Header Capsule */
 .liquid-header {
   background: var(--header-glass-bg);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  backdrop-filter: blur(18px) saturate(190%);
   border: 1px solid var(--header-glass-border);
   box-shadow: var(--header-shadow);
 }
 
 [data-theme='light'] .liquid-header {
-  -webkit-backdrop-filter: blur(26px) saturate(215%);
-  backdrop-filter: blur(26px) saturate(215%);
+  -webkit-backdrop-filter: blur(18px) saturate(210%);
+  backdrop-filter: blur(18px) saturate(210%);
 }
 
 .liquid-segment-track {
@@ -727,9 +726,193 @@
   color: #0b101a;
 }
 
-/* Note: Do NOT disable backdrop-filter on @media (prefers-reduced-transparency: reduce)!
-   Windows 11 disables OS transparency effects in battery/performance profiles, which causes
-   Chromium to match prefers-reduced-transparency: reduce and replace Liquid Glass with flat #ffffff. */
+/* Silky GPU-Composited VI <-> EN Language Switch Stage (Zero filter:blur FBO cost) */
+.lang-transition-stage {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lang-transition-stage.is-switching {
+  opacity: 0.36;
+  transform: translate3d(0, 3.5px, 0);
+  transition:
+    opacity 68ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 76ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Locked 60fps Mobile GPU Optimization (max-width: 767px)
+   High-DPR mobile screens retain real optical backdrop-filter on sticky
+   .liquid-header while scrolling cards/pills use rich translucent Double-Bezel
+   optical glass gradients with zero per-frame multi-layer blur tile overhead.
+   ========================================================================== */
+@media (hover: none), (max-width: 767px) {
+  .liquid-card-spotlight {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .liquid-header {
+    -webkit-backdrop-filter: blur(14px) saturate(190%);
+    backdrop-filter: blur(14px) saturate(190%);
+  }
+
+  [data-theme='light'] .liquid-header {
+    -webkit-backdrop-filter: blur(14px) saturate(200%);
+    backdrop-filter: blur(14px) saturate(200%);
+  }
+
+  .liquid-glass,
+  [data-theme='light'] .liquid-glass,
+  .liquid-glass-elevated,
+  [data-theme='light'] .liquid-glass-elevated,
+  .liquid-contact-pill,
+  [data-theme='light'] .liquid-contact-pill,
+  .btn-liquid-glass,
+  [data-theme='light'] .btn-liquid-glass,
+  .portrait-bezel,
+  [data-theme='light'] .portrait-bezel,
+  .liquid-droplet-thumb,
+  [data-theme='light'] .liquid-droplet-thumb,
+  .photo-chip-glass,
+  [data-theme='light'] .photo-chip-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Dark Mode Mobile Translucent Double-Bezel Smoked Sapphire Glass */
+  .liquid-glass {
+    background: linear-gradient(
+      155deg,
+      rgba(22, 35, 60, 0.84) 0%,
+      rgba(12, 21, 38, 0.80) 46%,
+      rgba(8, 15, 30, 0.86) 100%
+    );
+    border-color: rgba(186, 230, 253, 0.18);
+    box-shadow:
+      0 16px 36px -14px rgba(0, 0, 0, 0.68),
+      0 4px 12px -4px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.055),
+      inset 0 -1px 0 0 rgba(125, 211, 252, 0.12);
+  }
+
+  .liquid-glass-elevated {
+    background: linear-gradient(
+      155deg,
+      rgba(24, 38, 66, 0.94) 0%,
+      rgba(10, 18, 34, 0.96) 100%
+    );
+    border-color: rgba(186, 230, 253, 0.22);
+  }
+
+  .liquid-contact-pill {
+    background: rgba(15, 25, 44, 0.86);
+    border-color: rgba(186, 230, 253, 0.22);
+    box-shadow:
+      0 6px 16px -6px rgba(0, 0, 0, 0.50),
+      inset 0 1px 0 rgba(255, 255, 255, 0.26),
+      inset 0 -1px 0 rgba(125, 211, 252, 0.10);
+  }
+
+  .btn-liquid-glass {
+    background: linear-gradient(
+      180deg,
+      rgba(25, 40, 68, 0.84) 0%,
+      rgba(13, 22, 40, 0.88) 100%
+    );
+    border-color: rgba(186, 230, 253, 0.24);
+  }
+
+  .portrait-bezel {
+    background: linear-gradient(
+      155deg,
+      rgba(24, 38, 66, 0.84) 0%,
+      rgba(10, 18, 34, 0.88) 100%
+    );
+  }
+
+  .liquid-droplet-thumb {
+    background: radial-gradient(
+      125% 120% at 50% 14%,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(125, 211, 252, 0.18) 54%,
+      rgba(56, 189, 248, 0.24) 100%
+    );
+  }
+
+  .photo-chip-glass {
+    background: linear-gradient(180deg, rgba(18, 30, 50, 0.88) 0%, rgba(7, 12, 22, 0.92) 100%);
+  }
+
+  /* Light Mode Mobile Translucent Frosted Crystal Ice Double-Bezel Glass */
+  [data-theme='light'] .liquid-glass {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.86) 0%,
+      rgba(236, 245, 255, 0.78) 52%,
+      rgba(226, 239, 255, 0.84) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.94);
+    box-shadow:
+      0 0 0 1px rgba(30, 64, 175, 0.14),
+      0 16px 36px -14px rgba(15, 35, 78, 0.14),
+      0 4px 12px -4px rgba(37, 99, 235, 0.08),
+      inset 0 1.5px 0.5px 0 #ffffff,
+      inset 0 0 0 1px rgba(255, 255, 255, 0.56),
+      inset 0 -1.5px 3px 0 rgba(37, 99, 235, 0.16);
+  }
+
+  [data-theme='light'] .liquid-glass-elevated {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(236, 245, 255, 0.92) 100%
+    );
+  }
+
+  [data-theme='light'] .liquid-contact-pill {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.90) 0%,
+      rgba(234, 244, 255, 0.82) 100%
+    );
+    border-color: rgba(30, 64, 175, 0.18);
+    box-shadow:
+      0 6px 14px -6px rgba(15, 35, 78, 0.10),
+      inset 0 1.5px 0.5px #ffffff,
+      inset 0 -1px 2px rgba(59, 130, 246, 0.15);
+  }
+
+  [data-theme='light'] .btn-liquid-glass {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.90) 0%,
+      rgba(232, 243, 255, 0.80) 100%
+    );
+  }
+
+  [data-theme='light'] .portrait-bezel {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(230, 242, 255, 0.80) 100%
+    );
+  }
+
+  [data-theme='light'] .liquid-droplet-thumb {
+    background: radial-gradient(
+      125% 120% at 50% 14%,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(226, 240, 255, 0.90) 56%,
+      rgba(196, 224, 255, 0.86) 100%
+    );
+  }
+}
 
 @keyframes radar-breathe {
   0%,

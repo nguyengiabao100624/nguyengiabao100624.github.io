@@ -34,8 +34,8 @@ export default function CaseStudyModal({
           initial={motionOff ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: motionOff ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#060a11]/78 p-4 backdrop-blur-2xl sm:p-6"
+          transition={{ duration: motionOff ? 0.01 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-[#060a11]/86 p-3 sm:bg-[#060a11]/78 sm:p-6 md:backdrop-blur-2xl"
           role="dialog"
           aria-modal="true"
           aria-label={project.title[lang]}
@@ -44,11 +44,11 @@ export default function CaseStudyModal({
           }}
         >
           <motion.div
-            initial={motionOff ? false : { opacity: 0, y: 22, scale: 0.96 }}
+            initial={motionOff ? false : { opacity: 0, y: 20, scale: 0.965 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={motionOff ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.975 }}
+            exit={motionOff ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 350, damping: 30, mass: 0.92 }}
-            className="liquid-glass-elevated relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px]"
+            className="liquid-glass-elevated relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] sm:max-h-[88vh] sm:rounded-[28px]"
           >
             <div
               aria-hidden="true"
@@ -56,12 +56,12 @@ export default function CaseStudyModal({
               style={{ background: 'var(--glass-top-gleam)' }}
             />
 
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-7 sm:py-5">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:gap-4 sm:px-7 sm:py-5">
               <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                <p className="font-mono text-[11px] font-semibold text-[var(--accent-text)] tabular-nums sm:text-xs">
                   {project.period[lang]} · {project.role[lang]}
                 </p>
-                <h3 className="mt-1.5 text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
+                <h3 className="mt-1 text-base font-bold tracking-tight text-[var(--ink-primary)] sm:mt-1.5 sm:text-xl">
                   {project.title[lang]}
                 </h3>
               </div>
@@ -69,16 +69,16 @@ export default function CaseStudyModal({
                 type="button"
                 onClick={onClose}
                 data-dialog-close
-                className="btn-liquid-glass inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.94]"
+                className="btn-liquid-glass inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.94] sm:size-10"
                 aria-label={UI_COPY.closeModal[lang]}
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
 
-            <div className="space-y-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="liquid-glass-recessed rounded-2xl p-4">
+            <div className="space-y-5 overflow-x-hidden overflow-y-auto px-4 py-4 sm:space-y-6 sm:px-7 sm:py-6">
+              <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
+                <div className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
                   <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                     {UI_COPY.caseStudyProblem[lang]}
                   </h4>
@@ -86,7 +86,7 @@ export default function CaseStudyModal({
                     {project.caseStudy.problem[lang]}
                   </p>
                 </div>
-                <div className="liquid-glass-recessed rounded-2xl p-4">
+                <div className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
                   <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                     {UI_COPY.caseStudyArchitecture[lang]}
                   </h4>
@@ -101,7 +101,7 @@ export default function CaseStudyModal({
                   <h4 className="mb-3 text-sm font-semibold text-[var(--ink-primary)]">
                     {UI_COPY.caseStudyDrawings[lang]}
                   </h4>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
                     {project.caseStudy.modalDiagrams.map((diagram, idx) => (
                       <button
                         key={diagram.id}
@@ -139,7 +139,7 @@ export default function CaseStudyModal({
                 <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                   {UI_COPY.caseStudyBuilt[lang]}
                 </h4>
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-2.5 space-y-2.5 sm:mt-3">
                   {project.caseStudy.whatIBuilt.map((item, idx) => (
                     <li
                       key={idx}
@@ -152,7 +152,7 @@ export default function CaseStudyModal({
                 </ul>
               </div>
 
-              <div className="liquid-glass-recessed rounded-2xl p-4">
+              <div className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
                 <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
                   {UI_COPY.caseStudyLearnings[lang]}
                 </h4>
@@ -170,7 +170,7 @@ export default function CaseStudyModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-5 py-4 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-subtle)] px-4 py-3.5 sm:gap-3 sm:px-7 sm:py-4">
               <div className="flex flex-wrap items-center gap-2">
                 {project.links.map((link) => (
                   <a
@@ -178,12 +178,12 @@ export default function CaseStudyModal({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-liquid-glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]"
+                    className="btn-liquid-glass inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] sm:min-h-10 sm:px-4 sm:text-sm"
                   >
                     {link.kind === 'demo' ? (
-                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
                     ) : (
-                      <GitHubIcon className="h-3.5 w-3.5" />
+                      <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
                     )}
                     {link.label[lang]}
                   </a>

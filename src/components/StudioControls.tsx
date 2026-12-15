@@ -1,21 +1,16 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useScroll,
-} from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDownToLine, ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react'
 import { NAV_SECTIONS, PROFILE, UI_COPY, type Lang, type TechBadge } from '@/data/portfolioData'
 import type { Theme } from '@/hooks/useTheme'
 import { LiquidDropletTrack, isMotionDisabled } from './LiquidDropletTrack'
 
-export const shell = 'mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10'
-export const chapter = 'relative py-[clamp(4.25rem,6.5vw,6.75rem)]'
+export const shell = 'mx-auto w-full max-w-[1320px] px-4 min-[390px]:px-5 sm:px-8 lg:px-10'
+export const chapter = 'relative py-[clamp(3.75rem,6.5vw,6.75rem)]'
 export const heading =
-  'text-balance text-[clamp(1.8rem,3.1vw,2.65rem)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-primary)]'
+  'text-balance text-[clamp(1.7rem,3.1vw,2.65rem)] leading-[1.15] font-bold tracking-[-0.03em] text-[var(--ink-primary)]'
 export const prose =
-  'text-pretty text-[clamp(0.95rem,0.92rem+0.18vw,1.03rem)] leading-[var(--body-leading)] text-[var(--ink-secondary)]'
+  'text-pretty text-[clamp(0.94rem,0.91rem+0.18vw,1.03rem)] leading-[var(--body-leading)] text-[var(--ink-secondary)]'
 export const pill =
   'group inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]'
 export const primaryPill = `${pill} btn-crystal`
@@ -47,7 +42,7 @@ function cancelActiveSmoothScroll() {
 
 /**
  * Custom 60fps cubic-out smooth scroll (`1 - Math.pow(1 - t, 3)`) that runs
- * reliably on Windows 11 regardless of OS `prefers-reduced-motion`, respecting
+ * reliably on Windows 11 regardless of OS reduced-motion settings, respecting
  * only explicit `data-motion="off"`.
  */
 export function smoothScrollToY(targetY: number, durationMs = 560): void {
@@ -157,68 +152,68 @@ export function Orb({ download = false }: { download?: boolean }) {
 }
 
 /**
- * 3D Translucent Apple Liquid Glass Profile Silhouette Icon
- * Combines luminous inner water-bubble refraction + curved specular catchlights
- * with the portfolio's signature sapphire-azure optical glass palette.
+ * Enlarged 3D Translucent Apple Liquid Glass Profile Silhouette Icon (`32x32px` inside `36x36px` orb).
+ * Concentric circular-arc shoulder dome and floating sapphire water-bubble head sit close to the
+ * inner glass rim without clipping, with dual specular catchlights and caustic rim refraction.
  */
 function LiquidProfileIcon() {
   return (
     <svg
       viewBox="0 0 36 36"
       aria-hidden="true"
-      className="size-[24px] shrink-0 overflow-visible drop-shadow-[0_2px_4px_rgba(29,78,216,0.26)] transition-transform duration-300 ease-[var(--ease-liquid)] group-hover:scale-[1.07]"
+      className="size-[32px] shrink-0 overflow-visible drop-shadow-[0_1.5px_3px_rgba(29,78,216,0.28)] transition-transform duration-300 ease-[var(--ease-liquid)] group-hover:scale-[1.04]"
     >
       <defs>
-        <radialGradient id="lg-prof-head" cx="42%" cy="36%" r="64%" fx="34%" fy="28%">
-          <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.98" />
-          <stop offset="38%" stopColor="#bae6fd" stopOpacity="0.92" />
-          <stop offset="76%" stopColor="#3b82f6" stopOpacity="0.95" />
+        <radialGradient id="lg-prof-head" cx="42%" cy="35%" r="64%" fx="34%" fy="26%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.99" />
+          <stop offset="36%" stopColor="#bae6fd" stopOpacity="0.94" />
+          <stop offset="75%" stopColor="#3b82f6" stopOpacity="0.96" />
           <stop offset="100%" stopColor="#1d4ed8" stopOpacity="1" />
         </radialGradient>
-        <radialGradient id="lg-prof-body" cx="46%" cy="44%" r="66%" fx="38%" fy="30%">
-          <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.96" />
-          <stop offset="42%" stopColor="#93c5fd" stopOpacity="0.90" />
-          <stop offset="78%" stopColor="#2563eb" stopOpacity="0.95" />
+        <radialGradient id="lg-prof-body" cx="46%" cy="40%" r="68%" fx="36%" fy="28%">
+          <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.97" />
+          <stop offset="40%" stopColor="#93c5fd" stopOpacity="0.92" />
+          <stop offset="78%" stopColor="#2563eb" stopOpacity="0.96" />
           <stop offset="100%" stopColor="#1e40af" stopOpacity="1" />
         </radialGradient>
         <linearGradient id="lg-prof-bevel" x1="16%" y1="6%" x2="84%" y2="94%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
-          <stop offset="48%" stopColor="#7dd3fc" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+          <stop offset="48%" stopColor="#7dd3fc" stopOpacity="0.68" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.58" />
         </linearGradient>
       </defs>
 
-      {/* 3D Liquid-Bubble Head Sphere */}
+      {/* Enlarged 3D Liquid-Bubble Head Sphere sitting close to upper inner glass rim */}
       <circle
         cx="18"
-        cy="11.3"
-        r="5.5"
+        cy="10.0"
+        r="6.4"
         fill="url(#lg-prof-head)"
         stroke="url(#lg-prof-bevel)"
         strokeWidth="1.05"
       />
       {/* Upper-right curved glossy bubble highlight on head */}
       <path
-        d="M 16.6 7.5 A 3.9 3.9 0 0 1 21.5 10.7"
+        d="M 16.3 5.4 A 4.7 4.7 0 0 1 22.2 9.3"
         fill="none"
         stroke="#ffffff"
-        strokeWidth="1.35"
+        strokeWidth="1.45"
         strokeLinecap="round"
-        opacity="0.94"
+        opacity="0.95"
       />
-      {/* Subtle lower caustic rim reflection on head */}
+      {/* Lower caustic rim reflection on head */}
       <path
-        d="M 15.2 14.8 A 4.1 4.1 0 0 0 20.5 15.0"
+        d="M 14.7 14.2 A 4.9 4.9 0 0 0 21.1 14.4"
         fill="none"
         stroke="#e0f2fe"
-        strokeWidth="0.85"
+        strokeWidth="0.92"
         strokeLinecap="round"
-        opacity="0.76"
+        opacity="0.78"
       />
 
-      {/* 3D Liquid-Bubble Shoulder Dome */}
+      {/* Concentric 3D Liquid-Bubble Shoulder Dome hugging the circular orb's lower inner glass rim */}
       <path
-        d="M 6.9 26.2 C 7.3 21.0, 11.5 18.4, 18 18.4 C 24.5 18.4, 28.7 21.0, 29.1 26.2 C 29.25 27.8, 28.0 28.8, 26.2 28.8 L 9.8 28.8 C 8.0 28.8, 6.75 27.8, 6.9 26.2 Z"
+        d="M 5.1 26.8 C 6.4 20.9, 11.3 18.2, 18 18.2 C 24.7 18.2, 29.6 20.9, 30.9 26.8 A 15.6 15.6 0 0 1 5.1 26.8 Z"
         fill="url(#lg-prof-body)"
         stroke="url(#lg-prof-bevel)"
         strokeWidth="1.05"
@@ -226,21 +221,21 @@ function LiquidProfileIcon() {
       />
       {/* Sweeping glossy bubble catchlight along upper-right shoulder dome */}
       <path
-        d="M 16.4 20.0 C 21.4 20.0, 25.2 22.0, 26.6 25.4"
+        d="M 16.0 20.0 C 21.9 20.0, 26.5 22.1, 28.4 25.9"
         fill="none"
         stroke="#ffffff"
         strokeWidth="1.45"
         strokeLinecap="round"
-        opacity="0.92"
+        opacity="0.93"
       />
-      {/* Lower water-meniscus reflection along base */}
+      {/* Concentric lower water-meniscus caustic reflection along curved base */}
       <path
-        d="M 10.8 27.3 L 25.2 27.3"
+        d="M 10.2 29.8 A 13.8 13.8 0 0 0 25.8 29.8"
         fill="none"
         stroke="#e0f2fe"
-        strokeWidth="0.9"
+        strokeWidth="0.95"
         strokeLinecap="round"
-        opacity="0.72"
+        opacity="0.74"
       />
     </svg>
   )
@@ -289,6 +284,24 @@ export function Segments<T extends string>({
 }) {
   const [pulseTick, setPulseTick] = useState(0)
   const watchKey = items.map((item) => `${item.id}:${item.label}`).join('|')
+
+  const handleSegmentClick = (event: MouseEvent<HTMLButtonElement>, itemId: T) => {
+    setPulseTick((n) => n + 1)
+    onChange(itemId)
+
+    const btn = event.currentTarget
+    const track = btn.parentElement
+    if (track && track.scrollWidth > track.clientWidth + 2) {
+      const desiredLeft = btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2
+      const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth)
+      const clampedLeft = Math.max(0, Math.min(desiredLeft, maxLeft))
+      track.scrollTo({
+        left: clampedLeft,
+        behavior: isMotionDisabled() ? 'instant' : 'smooth',
+      })
+    }
+  }
+
   return (
     <LiquidDropletTrack
       id={id}
@@ -298,7 +311,7 @@ export function Segments<T extends string>({
       role="group"
       aria-label={label}
       style={{ background: 'var(--segment-bg)' }}
-      className={`liquid-segment-track inline-flex min-w-0 flex-wrap items-center gap-0.5 rounded-[22px] border border-[var(--segment-border)] p-1 backdrop-blur-xl ${
+      className={`liquid-segment-track inline-flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-full border border-[var(--segment-border)] p-1 [scrollbar-width:none] md:backdrop-blur-xl [&::-webkit-scrollbar]:hidden ${
         compact ? '' : 'max-w-full'
       }`}
     >
@@ -310,13 +323,10 @@ export function Segments<T extends string>({
             type="button"
             data-droplet-item={item.id}
             aria-pressed={selected}
-            onClick={() => {
-              setPulseTick((n) => n + 1)
-              onChange(item.id)
-            }}
-            className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] ${
+            onClick={(event) => handleSegmentClick(event, item.id)}
+            className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] ${
               compact
-                ? 'min-h-8 px-3 text-xs'
+                ? 'min-h-8 px-2.5 text-xs sm:px-3'
                 : 'min-h-9 px-3 text-xs sm:px-3.5 sm:text-[13px]'
             } ${
               selected
@@ -338,7 +348,7 @@ export function Tags({ items, lang }: { items: TechBadge[]; lang: Lang }) {
       {items.map((item) => (
         <li
           key={item.name}
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-md transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.96] sm:text-[13px] ${
+          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition duration-200 ease-[var(--ease-quint)] hover:-translate-y-0.5 active:scale-[0.96] sm:text-[13px] ${
             item.isBasic
               ? 'border-dashed border-[var(--dashed-border)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
               : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--ink-primary)]'
@@ -370,6 +380,11 @@ export function CvLink({
   const [status, setStatus] = useState<'idle' | 'checking' | 'missing'>('idle')
   const cv = PROFILE.cv[language]
   const href = `${import.meta.env.BASE_URL}${cv.href.slice(1)}`
+
+  useEffect(() => {
+    setStatus('idle')
+  }, [language])
+
   return (
     <div className="min-w-0">
       <a
@@ -424,27 +439,98 @@ export function CvLink({
 
 export function StudioHeader({
   lang,
+  pillLang,
   setLang,
   theme,
   toggleTheme,
   active,
 }: {
   lang: Lang
+  pillLang?: Lang
   setLang: (lang: Lang) => void
   theme: Theme
   toggleTheme: () => void
   active: string
 }) {
   const [open, setOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [scrolled, setScrolled] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.scrollY > 26 : false,
+  )
+  const [clientW, setClientW] = useState<number>(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.clientWidth || window.innerWidth
+      : 1440,
+  )
   const [lockedTarget, setLockedTarget] = useState<string | null>(null)
   const [navPulseTick, setNavPulseTick] = useState(0)
+
+  const scrolledRef = useRef(scrolled)
+  scrolledRef.current = scrolled
+  const maxScrollRef = useRef(1)
+  const progressBarRef = useRef<HTMLSpanElement | null>(null)
   const lockTimerRef = useRef<number | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLAnchorElement>(null)
   const motionOff = isMotionDisabled()
-  const { scrollY, scrollYProgress } = useScroll()
-  useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 24))
+
+  // Zero-reflow passive scroll progress & morphing hysteresis (zero Framer Motion useScroll overhead)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    let scrollRaf: number | null = null
+
+    const updateProgressDom = (y: number) => {
+      const bar = progressBarRef.current
+      if (!bar) return
+      const progress = Math.min(1, Math.max(0, y / maxScrollRef.current))
+      bar.style.transform = `scaleX(${progress.toFixed(4)})`
+    }
+
+    const syncMetrics = () => {
+      const docEl = document.documentElement
+      const nextW = docEl.clientWidth || window.innerWidth
+      if (nextW > 0) {
+        setClientW((prev) => (prev === nextW ? prev : nextW))
+      }
+      maxScrollRef.current = Math.max(1, docEl.scrollHeight - window.innerHeight)
+      updateProgressDom(window.scrollY)
+    }
+
+    const handleScroll = () => {
+      const y = window.scrollY
+      const nextScrolled = scrolledRef.current ? y > 12 : y > 26
+      if (nextScrolled !== scrolledRef.current) {
+        scrolledRef.current = nextScrolled
+        setScrolled(nextScrolled)
+      }
+      if (scrollRaf === null) {
+        scrollRaf = window.requestAnimationFrame(() => {
+          scrollRaf = null
+          updateProgressDom(window.scrollY)
+        })
+      }
+    }
+
+    syncMetrics()
+    handleScroll()
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('resize', syncMetrics, { passive: true })
+
+    let ro: ResizeObserver | null = null
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncMetrics)
+      ro.observe(document.documentElement)
+      if (document.body) ro.observe(document.body)
+    }
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', syncMetrics)
+      ro?.disconnect()
+      if (scrollRaf !== null) window.cancelAnimationFrame(scrollRaf)
+    }
+  }, [])
 
   // Release optimistic nav droplet lock early if user manually scrolls
   useEffect(() => {
@@ -504,29 +590,87 @@ export function StudioHeader({
   }
 
   const currentPillTarget = lockedTarget ?? active
+  const activeLanguagePill = pillLang ?? lang
   const navWatchKey = NAV_SECTIONS.map((item) => `${item.id}:${item.label[lang]}`).join('|')
 
+  // Compute morphing Top-Dock (wide, near-top, glassless) <-> Scrolled Floating Liquid Glass Capsule
+  const isDesktop = clientW >= 1024
+  const isTablet = clientW >= 640 && clientW < 1024
+  const targetWidth = isDesktop
+    ? scrolled
+      ? Math.min(clientW - 24, 1280)
+      : Math.min(clientW - 48, 1860)
+    : isTablet
+      ? scrolled
+        ? clientW - 40
+        : clientW - 24
+      : scrolled
+        ? clientW - 24
+        : clientW - 16
+
+  const targetY = isDesktop ? (scrolled ? 16 : 6) : isTablet ? (scrolled ? 16 : 6) : scrolled ? 12 : 4
+  const targetPadX = isDesktop ? (scrolled ? 16 : 8) : isTablet ? (scrolled ? 16 : 8) : scrolled ? 10 : 6
+
   return (
-    <header className="fixed top-4 left-1/2 z-50 w-[min(calc(100%-24px),1280px)] -translate-x-1/2">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center">
       <a
         href="#main-content"
-        className="btn-crystal sr-only focus:not-sr-only focus:absolute focus:top-16 focus:z-20 focus:rounded-full focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold"
+        className="btn-crystal pointer-events-auto sr-only focus:not-sr-only focus:absolute focus:top-20 focus:z-20 focus:rounded-full focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold"
       >
         {UI_COPY.skipToContent[lang]}
       </a>
 
-      {/* Detached Full-Pill Refined Apple visionOS Optical Glass Navigation Capsule */}
-      <div className="liquid-header relative flex h-[60px] items-center justify-between gap-2 overflow-hidden rounded-full px-3 sm:px-4">
+      {/* Morphing Navigation Bar: Open Edge-Spread Top-Dock at scrollY=0 <-> Floating Liquid Glass Capsule on scroll */}
+      <div
+        data-testid="morphing-header-bar"
+        data-scrolled={scrolled ? 'true' : 'false'}
+        style={{
+          maxWidth: `${targetWidth}px`,
+          transform: `translate3d(0, ${targetY}px, 0)`,
+          paddingLeft: `${targetPadX}px`,
+          paddingRight: `${targetPadX}px`,
+        }}
+        className={`pointer-events-auto relative flex h-[56px] w-full items-center justify-between gap-1.5 rounded-full sm:h-[60px] sm:gap-2 ${
+          motionOff
+            ? ''
+            : 'transition-[max-width,transform,padding] duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+        }`}
+      >
+        {/* Outer Liquid Glass Capsule Shell — completely transparent at top, materializes smoothly when scrolled */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-55"
-          style={{ background: 'var(--glass-top-gleam)' }}
-        />
+          data-testid="header-glass-shell"
+          style={{
+            opacity: scrolled ? 1 : 0,
+            transform: scrolled ? 'scale(1)' : 'scale(0.988)',
+          }}
+          className={`liquid-header pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-full ${
+            motionOff
+              ? ''
+              : 'transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-55"
+            style={{ background: 'var(--glass-top-gleam)' }}
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-7 bottom-0 h-[1.5px] overflow-hidden rounded-full"
+          >
+            <span
+              ref={progressBarRef}
+              style={{ transform: 'scaleX(0)' }}
+              className="block h-full origin-left bg-[var(--accent-primary)] shadow-[0_0_8px_var(--accent-primary)] will-change-transform"
+            />
+          </span>
+        </div>
 
         <a
           href="#profile"
           onClick={(e) => handleNavClick(e, 'profile')}
-          className="group flex min-h-10 min-w-0 items-center gap-2.5 whitespace-nowrap transition-transform duration-200 ease-[var(--ease-liquid)] active:scale-[0.98]"
+          className="group flex min-h-10 min-w-0 items-center gap-2 whitespace-nowrap transition-transform duration-200 ease-[var(--ease-liquid)] active:scale-[0.98] sm:gap-2.5"
         >
           <span
             data-testid="header-profile-orb"
@@ -534,7 +678,7 @@ export function StudioHeader({
           >
             <LiquidProfileIcon />
           </span>
-          <span className="truncate text-sm font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[15px]">
+          <span className="truncate text-[13.5px] font-semibold tracking-tight text-[var(--ink-primary)] min-[390px]:text-sm sm:text-[15px]">
             {PROFILE.name[lang]}
             <span className="hidden font-normal text-[var(--ink-muted)] sm:inline">
               {' '}
@@ -573,7 +717,7 @@ export function StudioHeader({
           })}
         </LiquidDropletTrack>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Segments
             id="language-pill"
             label={lang === 'vi' ? 'Ngôn ngữ' : 'Language'}
@@ -581,7 +725,7 @@ export function StudioHeader({
               { id: 'vi', label: 'VI' },
               { id: 'en', label: 'EN' },
             ]}
-            value={lang}
+            value={activeLanguagePill}
             onChange={setLang}
             compact
           />
@@ -625,7 +769,6 @@ export function StudioHeader({
           </button>
           <div className="relative hidden lg:block [&_[role=status]:not(.sr-only)]:absolute [&_[role=status]:not(.sr-only)]:top-12 [&_[role=status]:not(.sr-only)]:right-0 [&_[role=status]:not(.sr-only)]:w-max [&_[role=status]:not(.sr-only)]:rounded-xl [&_[role=status]:not(.sr-only)]:border [&_[role=status]:not(.sr-only)]:border-[var(--border-default)] [&_[role=status]:not(.sr-only)]:bg-[var(--bg-card-elevated)] [&_[role=status]:not(.sr-only)]:p-3 [&_[role=status]:not(.sr-only)]:shadow-xl">
             <CvLink
-              key={lang}
               language={lang}
               lang={lang}
               className="btn-crystal inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]"
@@ -635,18 +778,6 @@ export function StudioHeader({
             </CvLink>
           </div>
         </div>
-
-        {scrolled && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-7 bottom-0 h-[1.5px] overflow-hidden rounded-full"
-          >
-            <motion.span
-              style={{ scaleX: scrollYProgress }}
-              className="block h-full origin-left bg-[var(--accent-primary)] shadow-[0_0_8px_var(--accent-primary)]"
-            />
-          </span>
-        )}
       </div>
 
       <AnimatePresence>
@@ -658,7 +789,8 @@ export function StudioHeader({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={motionOff ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="liquid-header mt-2.5 max-h-[calc(100dvh-96px)] overflow-auto rounded-[26px] p-3 lg:hidden"
+            style={{ width: Math.min(clientW - 24, 640), marginTop: targetY + 8 }}
+            className="liquid-header pointer-events-auto max-h-[calc(100dvh-88px)] overflow-x-hidden overflow-y-auto rounded-[24px] p-3 lg:hidden"
           >
             <div className="flex flex-col gap-1">
               {NAV_SECTIONS.map((item, index) => (
@@ -681,7 +813,7 @@ export function StudioHeader({
               ))}
             </div>
             <div className="mt-3 border-t border-[var(--border-subtle)] pt-3">
-              <CvLink key={lang} language={lang} lang={lang} className={`${primaryPill} w-full`}>
+              <CvLink language={lang} lang={lang} className={`${primaryPill} w-full`}>
                 {PROFILE.cv[lang].heroLabel}
                 <Orb download />
               </CvLink>

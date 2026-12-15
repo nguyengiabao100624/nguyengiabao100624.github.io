@@ -355,16 +355,20 @@ export function LiquidDropletTrack({
     }
   }, [activeId, pulseTick, applyThumbDom, startLoopIfNeeded, stopLoop])
 
+  const syncTargetRef = useRef<() => void>(() => {})
+  syncTargetRef.current = syncTargetFromDom
+
   useLayoutEffect(() => {
     syncTargetFromDom()
   }, [syncTargetFromDom, watchKey])
 
+  // Register ResizeObserver ONCE per track mount — zero observer churn on clicks or language switches
   useEffect(() => {
     const container = containerRef.current
     if (!container || typeof ResizeObserver === 'undefined') return
 
     const observer = new ResizeObserver(() => {
-      syncTargetFromDom()
+      syncTargetRef.current()
     })
 
     observer.observe(container)
@@ -374,13 +378,13 @@ export function LiquidDropletTrack({
     return () => {
       observer.disconnect()
     }
-  }, [syncTargetFromDom, watchKey])
+  }, [])
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return
     const observer = new MutationObserver(() => {
       if (isMotionDisabled()) {
-        syncTargetFromDom()
+        syncTargetRef.current()
       }
     })
     observer.observe(document.documentElement, {
@@ -388,20 +392,20 @@ export function LiquidDropletTrack({
       attributeFilter: ['data-motion'],
     })
     return () => observer.disconnect()
-  }, [syncTargetFromDom])
+  }, [])
 
   useEffect(() => {
     if (typeof document !== 'undefined' && 'fonts' in document) {
       let cancelled = false
       document.fonts.ready.then(() => {
-        if (!cancelled) syncTargetFromDom()
+        if (!cancelled) syncTargetRef.current()
       })
       return () => {
         cancelled = true
       }
     }
     return undefined
-  }, [syncTargetFromDom])
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -455,7 +459,13 @@ export function LiquidDropletTrack({
 
   if (as === 'nav') {
     return (
-      <nav ref={setContainerNode} className={mergedClassName} {...rest}>
+      <nav
+        id={id}
+        data-droplet-track={id}
+        ref={setContainerNode}
+        className={mergedClassName}
+        {...rest}
+      >
         {dropletThumb}
         {children}
       </nav>
@@ -463,7 +473,13 @@ export function LiquidDropletTrack({
   }
 
   return (
-    <div ref={setContainerNode} className={mergedClassName} {...rest}>
+    <div
+      id={id}
+      data-droplet-track={id}
+      ref={setContainerNode}
+      className={mergedClassName}
+      {...rest}
+    >
       {dropletThumb}
       {children}
     </div>

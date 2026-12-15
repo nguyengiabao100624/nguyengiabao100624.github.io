@@ -22,7 +22,7 @@ function circularCycleDistance(a: number, b: number): number {
 }
 
 /* ==========================================================================
-   1. Shcare Live 60fps Heart-Sound PCG Oscilloscope (Theme-Adaptive Dark & Light)
+   1. Shcare Live 60fps Heart-Sound PCG Oscilloscope (Zero-Reflow Mobile & Desktop)
    ========================================================================== */
 function samplePcg(t: number, noiseAmount: number): number {
   const cycle = ((t % 1) + 1) % 1
@@ -64,6 +64,38 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     let rafId = 0
     let isVisible = true
     let lastTime = performance.now()
+    let cachedW = 360
+    let cachedH = 112
+    let cachedDpr = 1.5
+    let sampleStep = 1.5
+    let gridColor = 'rgba(148, 163, 184, 0.10)'
+    let waveStroke = '#60a5fa'
+    let waveGlow = 'rgba(96, 165, 250, 0.42)'
+    let waveRaw = '#94a3b8'
+
+    const syncCanvasMetrics = () => {
+      cachedW = canvas.clientWidth || 360
+      cachedH = canvas.clientHeight || 112
+      const isMobileScreen = cachedW < 420 || window.innerWidth < 768
+      cachedDpr = Math.min(window.devicePixelRatio || 1, isMobileScreen ? 1.5 : 2)
+      sampleStep = isMobileScreen ? 2 : 1.5
+      const pw = Math.round(cachedW * cachedDpr)
+      const ph = Math.round(cachedH * cachedDpr)
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw
+        canvas.height = ph
+      }
+    }
+
+    const syncThemeColors = () => {
+      gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
+      waveStroke = readCssToken('--wave-stroke', '#60a5fa')
+      waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.42)')
+      waveRaw = readCssToken('--wave-raw', '#94a3b8')
+    }
+
+    syncCanvasMetrics()
+    syncThemeColors()
 
     const applyBeatIndicators = (s1Level: number, s2Level: number) => {
       if (s1PillRef.current && s1DotRef.current) {
@@ -92,22 +124,10 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
       const phase = phaseRef.current
       const noise = currentNoiseRef.current
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const width = canvas.clientWidth || 360
-      const height = canvas.clientHeight || 112
-      if (
-        canvas.width !== Math.round(width * dpr) ||
-        canvas.height !== Math.round(height * dpr)
-      ) {
-        canvas.width = Math.round(width * dpr)
-        canvas.height = Math.round(height * dpr)
-      }
-
-      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
-      const waveStroke = readCssToken('--wave-stroke', '#60a5fa')
-      const waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.42)')
-      const waveRaw = readCssToken('--wave-raw', '#94a3b8')
+      const dpr = cachedDpr
+      const width = cachedW
+      const height = cachedH
+      const step = sampleStep
 
       ctx.save()
       ctx.scale(dpr, dpr)
@@ -134,13 +154,15 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       const cyclesVisible = 2.45
       const amp = height * 0.39
       const scanMaxX = Math.max(24, width - 8)
+      const headT = cyclesVisible + phase
+      const headY = midY - samplePcg(headT, noise) * amp
 
       // Subtle Raw Under-Trace Ghost during DSP crossfade for visual depth
       if (noise > 0.03 && noise < 0.97) {
         ctx.save()
         ctx.globalAlpha = 0.25 * (1 - Math.abs(noise - 0.5) * 1.4)
         ctx.beginPath()
-        for (let x = 0; x <= scanMaxX; x += 2) {
+        for (let x = 0; x <= scanMaxX; x += 2.5) {
           const t = (x / scanMaxX) * cyclesVisible + phase
           const y = midY - samplePcg(t, 1) * amp
           if (x === 0) ctx.moveTo(x, y)
@@ -154,59 +176,66 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
       // Main Waveform Path + Soft Outer Glow
       ctx.beginPath()
-      for (let x = 0; x <= scanMaxX; x += 1.5) {
+      let lastX = 0
+      for (let x = 0; x <= scanMaxX; x += step) {
         const t = (x / scanMaxX) * cyclesVisible + phase
         const y = midY - samplePcg(t, noise) * amp
         if (x === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
+        lastX = x
+      }
+      if (lastX < scanMaxX) {
+        ctx.lineTo(scanMaxX, headY)
       }
       ctx.strokeStyle = glowColor
-      ctx.lineWidth = 5.5
+      ctx.lineWidth = 5.2
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.stroke()
 
       ctx.strokeStyle = strokeColor
-      ctx.lineWidth = 2.05
+      ctx.lineWidth = 2.0
       ctx.stroke()
 
       // Soft Luminous Comet Trail Leading Into Trace Head Orb
-      const trailStart = Math.max(0, scanMaxX - 52)
+      const trailStart = Math.max(0, scanMaxX - 50)
       const trailGrad = ctx.createLinearGradient(trailStart, 0, scanMaxX, 0)
       trailGrad.addColorStop(0, 'rgba(255, 255, 255, 0)')
       trailGrad.addColorStop(1, 'rgba(255, 255, 255, 0.68)')
       ctx.beginPath()
-      for (let x = trailStart; x <= scanMaxX; x += 1.5) {
+      let lastTrailX = trailStart
+      for (let x = trailStart; x <= scanMaxX; x += step) {
         const t = (x / scanMaxX) * cyclesVisible + phase
         const y = midY - samplePcg(t, noise) * amp
         if (x === trailStart) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
+        lastTrailX = x
+      }
+      if (lastTrailX < scanMaxX) {
+        ctx.lineTo(scanMaxX, headY)
       }
       ctx.strokeStyle = trailGrad
-      ctx.lineWidth = 2.35
+      ctx.lineWidth = 2.3
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.stroke()
 
       // Glowing Trace Head Orb
-      const headT = cyclesVisible + phase
-      const headY = midY - samplePcg(headT, noise) * amp
-
       ctx.save()
       ctx.globalAlpha = 0.28
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 7.6, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 7.4, 0, Math.PI * 2)
       ctx.fillStyle = strokeColor
       ctx.fill()
       ctx.restore()
 
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 3.4, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 3.3, 0, Math.PI * 2)
       ctx.fillStyle = strokeColor
       ctx.fill()
 
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 1.35, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 1.3, 0, Math.PI * 2)
       ctx.fillStyle = '#ffffff'
       ctx.fill()
 
@@ -253,7 +282,6 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       }
     }
 
-    // Immediate crisp initial paint
     renderFrame(performance.now(), false)
     startLoopIfEligible()
 
@@ -269,7 +297,17 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     )
     io.observe(container)
 
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            syncCanvasMetrics()
+            if (!rafId) renderFrame(performance.now(), false)
+          })
+        : null
+    ro?.observe(canvas)
+
     const mo = new MutationObserver(() => {
+      syncThemeColors()
       if (isMotionDisabled()) {
         stopLoop()
         renderFrame(performance.now(), false)
@@ -284,6 +322,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     })
 
     return () => {
+      ro?.disconnect()
       io.disconnect()
       mo.disconnect()
       stopLoop()
@@ -291,33 +330,35 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
   }, [])
 
   return (
-    <div ref={containerRef}>
-      <LiquidGlassCard className="rounded-[24px] p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
+    <div ref={containerRef} className="min-w-0">
+      <LiquidGlassCard className="rounded-[24px] p-3.5 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Beacon pulse />
-            <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
+            <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs">
               PCG · 16 kHz I2S
             </span>
           </div>
 
-          <Segments
-            id="shcare-pcg-pill"
-            label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
-            items={[
-              { id: 'raw', label: lang === 'vi' ? 'Tín hiệu thô' : 'Raw' },
-              { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered (DSP)' },
-            ]}
-            value={mode}
-            onChange={setMode}
-            compact
-          />
+          <div className="min-w-0 max-w-full">
+            <Segments
+              id="shcare-pcg-pill"
+              label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
+              items={[
+                { id: 'raw', label: lang === 'vi' ? 'Tín hiệu thô' : 'Raw' },
+                { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered (DSP)' },
+              ]}
+              value={mode}
+              onChange={setMode}
+              compact
+            />
+          </div>
         </div>
 
-        <div className="mt-3.5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
+        <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2 sm:mt-3.5">
           <canvas
             ref={canvasRef}
-            className="block h-[112px] w-full"
+            className="block h-[108px] w-full sm:h-[112px]"
             role="img"
             aria-label={
               mode === 'filtered'
@@ -332,7 +373,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
         </div>
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
               ref={s1PillRef}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--accent-text)] tabular-nums will-change-transform"
@@ -355,11 +396,11 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
               />
               S2
             </span>
-            <span className="ml-1">
+            <span className="ml-0.5 text-[11.5px] sm:ml-1 sm:text-xs">
               {lang === 'vi' ? 'Dạng sóng minh họa lọc DSP' : 'Illustrative DSP waveform'}
             </span>
           </div>
-          <span className="font-mono font-semibold tabular-nums text-[var(--accent-text)]">
+          <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--accent-text)] sm:text-xs">
             {mode === 'filtered' ? 'Bandpass ON' : 'RAW I2S'}
           </span>
         </div>
@@ -369,7 +410,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 }
 
 /* ==========================================================================
-   2. Healthy365 Micro-Monitor (Theme-Adaptive PPG Trace + 4 Truthful Sensors + TinyML Fall Toggle)
+   2. Healthy365 Micro-Monitor (Zero-Reflow PPG Trace + 4 Truthful Sensors + TinyML Fall Toggle)
    ========================================================================== */
 function samplePpg(t: number, fallAlert: boolean): number {
   const cycle = ((t % 1) + 1) % 1
@@ -404,6 +445,40 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     let rafId = 0
     let isVisible = true
     let lastTime = performance.now()
+    let cachedW = 260
+    let cachedH = 108
+    let cachedDpr = 1.5
+    let sampleStep = 1.5
+    let gridColor = 'rgba(148, 163, 184, 0.10)'
+    let strokeNormal = '#60a5fa'
+    let glowNormal = 'rgba(96, 165, 250, 0.36)'
+    let strokeAlert = '#f59e0b'
+    let glowAlert = 'rgba(245, 158, 11, 0.36)'
+
+    const syncCanvasMetrics = () => {
+      cachedW = canvas.clientWidth || 260
+      cachedH = canvas.clientHeight || 108
+      const isMobileScreen = cachedW < 420 || window.innerWidth < 768
+      cachedDpr = Math.min(window.devicePixelRatio || 1, isMobileScreen ? 1.5 : 2)
+      sampleStep = isMobileScreen ? 2 : 1.5
+      const pw = Math.round(cachedW * cachedDpr)
+      const ph = Math.round(cachedH * cachedDpr)
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw
+        canvas.height = ph
+      }
+    }
+
+    const syncThemeColors = () => {
+      gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
+      strokeNormal = readCssToken('--wave-stroke', '#60a5fa')
+      glowNormal = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.36)')
+      strokeAlert = readCssToken('--wave-alert', '#f59e0b')
+      glowAlert = readCssToken('--wave-alert-glow', 'rgba(245, 158, 11, 0.36)')
+    }
+
+    syncCanvasMetrics()
+    syncThemeColors()
 
     const renderFrame = (now: number, advance: boolean) => {
       const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
@@ -414,25 +489,12 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 
       const phase = phaseRef.current
       const isAlert = fallAlertRef.current
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const width = canvas.clientWidth || 260
-      const height = canvas.clientHeight || 108
-      if (
-        canvas.width !== Math.round(width * dpr) ||
-        canvas.height !== Math.round(height * dpr)
-      ) {
-        canvas.width = Math.round(width * dpr)
-        canvas.height = Math.round(height * dpr)
-      }
-
-      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
-      const color = isAlert
-        ? readCssToken('--wave-alert', '#f59e0b')
-        : readCssToken('--wave-stroke', '#60a5fa')
-      const glow = isAlert
-        ? readCssToken('--wave-alert-glow', 'rgba(245, 158, 11, 0.36)')
-        : readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.36)')
+      const dpr = cachedDpr
+      const width = cachedW
+      const height = cachedH
+      const step = sampleStep
+      const color = isAlert ? strokeAlert : strokeNormal
+      const glow = isAlert ? glowAlert : glowNormal
 
       ctx.save()
       ctx.scale(dpr, dpr)
@@ -456,15 +518,21 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
       const cycles = 3.1
       const amp = height * 0.39
       const scanMaxX = Math.max(20, width - 7)
+      const headY = midY - samplePpg(cycles + phase, isAlert) * amp
 
       ctx.beginPath()
-      for (let x = 0; x <= scanMaxX; x += 1.5) {
+      let lastX = 0
+      for (let x = 0; x <= scanMaxX; x += step) {
         const y = midY - samplePpg((x / scanMaxX) * cycles + phase, isAlert) * amp
         if (x === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
+        lastX = x
+      }
+      if (lastX < scanMaxX) {
+        ctx.lineTo(scanMaxX, headY)
       }
       ctx.strokeStyle = glow
-      ctx.lineWidth = 5
+      ctx.lineWidth = 4.8
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.stroke()
@@ -474,22 +542,21 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
       ctx.stroke()
 
       // Live Trace Head Orb
-      const headY = midY - samplePpg(cycles + phase, isAlert) * amp
       ctx.save()
       ctx.globalAlpha = 0.28
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 6.5, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 6.4, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.fill()
       ctx.restore()
 
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 3.0, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 2.9, 0, Math.PI * 2)
       ctx.fillStyle = color
       ctx.fill()
 
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 1.2, 0, Math.PI * 2)
+      ctx.arc(scanMaxX, headY, 1.15, 0, Math.PI * 2)
       ctx.fillStyle = '#ffffff'
       ctx.fill()
 
@@ -541,7 +608,17 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     )
     io.observe(container)
 
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            syncCanvasMetrics()
+            if (!rafId) renderFrame(performance.now(), false)
+          })
+        : null
+    ro?.observe(canvas)
+
     const mo = new MutationObserver(() => {
+      syncThemeColors()
       if (isMotionDisabled()) {
         stopLoop()
         renderFrame(performance.now(), false)
@@ -556,6 +633,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     })
 
     return () => {
+      ro?.disconnect()
       io.disconnect()
       mo.disconnect()
       stopLoop()
@@ -580,10 +658,10 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 
   return (
     <div ref={containerRef} className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className={`inline-flex size-2 rounded-full ${
+            className={`inline-flex size-2 shrink-0 rounded-full ${
               fallAlert
                 ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.75)]'
                 : 'bg-[var(--telemetry-emerald)] shadow-[0_0_10px_var(--telemetry-emerald)]'
@@ -591,7 +669,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
           />
           <span
             aria-live="polite"
-            className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums"
+            className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs"
           >
             {fallAlert
               ? lang === 'vi'
@@ -605,7 +683,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
           type="button"
           aria-pressed={fallAlert}
           onClick={() => setFallAlert((prev) => !prev)}
-          className={`min-h-8 rounded-full border px-3.5 py-1 text-xs font-semibold transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95] ${
+          className={`min-h-8 shrink-0 rounded-full border px-3 py-1 text-[11.5px] font-semibold transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95] sm:px-3.5 sm:text-xs ${
             fallAlert
               ? 'border-amber-500/60 bg-amber-500/18 text-amber-800 shadow-[0_4px_14px_-3px_rgba(245,158,11,0.35)] dark:text-amber-200'
               : 'btn-liquid-glass text-[var(--ink-primary)]'
@@ -621,9 +699,9 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
         </button>
       </div>
 
-      <div className="mt-3.5 grid items-stretch gap-3 sm:grid-cols-[1.15fr_1fr]">
+      <div className="mt-3 grid items-stretch gap-2.5 sm:mt-3.5 sm:grid-cols-[1.15fr_1fr] sm:gap-3">
         <div className="flex items-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
-          <canvas ref={canvasRef} className="block h-[108px] w-full" aria-hidden="true" />
+          <canvas ref={canvasRef} className="block h-[102px] w-full sm:h-[108px]" aria-hidden="true" />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -632,15 +710,15 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
             return (
               <div
                 key={sensor.name}
-                className={`flex flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition duration-250 ${
+                className={`flex min-w-0 flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition duration-250 ${
                   isAlertSensor
                     ? 'animate-pulse border-amber-500/75 bg-amber-500/20 text-amber-800 shadow-[0_0_20px_-4px_rgba(245,158,11,0.55)] dark:text-amber-200'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]'
                 }`}
               >
-                <p className="text-xs leading-tight font-semibold">{sensor.name}</p>
+                <p className="text-[11.5px] leading-tight font-semibold sm:text-xs">{sensor.name}</p>
                 <p
-                  className={`mt-0.5 text-[11px] leading-snug ${
+                  className={`mt-0.5 text-[10.5px] leading-snug sm:text-[11px] ${
                     isAlertSensor
                       ? 'text-amber-800/90 dark:text-amber-200/90'
                       : 'text-[var(--ink-muted)]'
@@ -971,7 +1049,6 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
         const bx = cellB[0] * 28 + 14
         const by = cellB[1] * 28 + 14
 
-        // True sub-pixel 60fps linear interpolation between cell centers
         robotX = ax + (bx - ax) * segFrac
         robotY = ay + (by - ay) * segFrac
 
@@ -1111,20 +1188,20 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
 
   return (
     <div ref={containerRef} className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <Beacon pulse />
-          <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
+          <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs">
             {lang === 'vi' ? '16 robot · GA + RNN' : '16 robots · GA + RNN'}
           </span>
-          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] tabular-nums">
+          <span className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] tabular-nums">
             GEN {String(runId + 1).padStart(2, '0')}
           </span>
         </div>
         <button
           type="button"
           onClick={handleReplay}
-          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95]"
+          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ink-primary)] transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95] sm:px-3 sm:text-xs"
           title={lang === 'vi' ? 'Chạy lại mê cung BFS mới' : 'Replay randomized BFS maze'}
         >
           <span
@@ -1137,11 +1214,11 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
         </button>
       </div>
 
-      <div className="mt-3.5 flex flex-col items-start gap-3.5 sm:flex-row sm:items-center">
-        <div className="shrink-0 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] p-1.5">
+      <div className="mt-3.5 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-3.5">
+        <div className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] py-2.5 sm:p-1.5">
           <svg
             viewBox="0 0 140 140"
-            className="h-[118px] w-[118px] overflow-visible"
+            className="h-[132px] w-[132px] overflow-visible sm:h-[118px] sm:w-[118px]"
             role="img"
             aria-label={
               lang === 'vi'
@@ -1247,7 +1324,7 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
           </svg>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2 font-mono text-xs">
+        <div className="w-full min-w-0 flex-1 space-y-2 font-mono text-xs">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-1.5">
             <p className="text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
               {lang === 'vi' ? 'Mô phỏng' : 'Simulator'}

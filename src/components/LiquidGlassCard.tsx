@@ -2,14 +2,12 @@ import {
   useCallback,
   useEffect,
   useRef,
-  useState,
   type HTMLAttributes,
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { motion, useMotionValue, useSpring } from 'motion/react'
 
-interface LiquidGlassCardProps extends HTMLAttributes<HTMLDivElement> {
+interface LiquidGlassCardProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode
   variant?: 'default' | 'elevated' | 'subtle'
   interactive?: boolean
@@ -25,52 +23,48 @@ function isMotionDisabled(): boolean {
   )
 }
 
+/**
+ * Pure 2D GPU-Composited Apple Optical Liquid Glass Card.
+ * Avoids `transform-style: preserve-3d`, `perspective`, and per-card Framer Motion
+ * spring subscriptions so 16+ backdrop-filter cards composite at locked 60/120fps.
+ * Cursor-tracked optical refraction updates CSS custom properties directly via rAF
+ * with zero React re-renders and zero scroll layout reads.
+ */
 export default function LiquidGlassCard({
   children,
   variant = 'default',
   interactive = true,
-  tilt = true,
+  tilt: _tilt,
   gleam,
   as = 'div',
   className = '',
   ...rest
 }: LiquidGlassCardProps) {
-  const cardRef = useRef<HTMLDivElement | null>(null)
+  void _tilt
+  const cardRef = useRef<HTMLElement | null>(null)
   const rafRef = useRef<number | null>(null)
-  const motionOffRef = useRef(false)
-  const [hovered, setHovered] = useState(false)
-
-  const rawRotateX = useMotionValue(0)
-  const rawRotateY = useMotionValue(0)
-  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 26, mass: 0.7 })
-  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 26, mass: 0.7 })
+  const rectRef = useRef<DOMRect | null>(null)
 
   useEffect(() => {
-    const syncMotion = () => {
-      const off = isMotionDisabled()
-      motionOffRef.current = off
-      if (off) {
-        setHovered(false)
-        rawRotateX.set(0)
-        rawRotateY.set(0)
-      }
-    }
-    syncMotion()
-    const observer = new MutationObserver(syncMotion)
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-motion'],
-    })
     return () => {
-      observer.disconnect()
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
     }
-  }, [rawRotateX, rawRotateY])
+  }, [])
+
+  const handlePointerEnter = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (!interactive || isMotionDisabled() || event.pointerType !== 'mouse') return
+      const el = cardRef.current
+      if (!el) return
+      rectRef.current = el.getBoundingClientRect()
+      el.style.setProperty('--spot-opacity', '1')
+    },
+    [interactive],
+  )
 
   const handlePointerMove = useCallback(
-    (event: PointerEvent<HTMLDivElement>) => {
-      if (!interactive || motionOffRef.current || isMotionDisabled() || !cardRef.current) return
-      if (event.pointerType !== 'mouse') return
+    (event: PointerEvent<HTMLElement>) => {
+      if (!interactive || isMotionDisabled() || event.pointerType !== 'mouse') return
       const clientX = event.clientX
       const clientY = event.clientY
       if (rafRef.current !== null) return
@@ -78,28 +72,20 @@ export default function LiquidGlassCard({
         rafRef.current = null
         const el = cardRef.current
         if (!el) return
-        const rect = el.getBoundingClientRect()
-        const localX = clientX - rect.left
-        const localY = clientY - rect.top
-        el.style.setProperty('--mouse-x', `${localX}px`)
-        el.style.setProperty('--mouse-y', `${localY}px`)
-        if (tilt && rect.width > 0 && rect.height > 0) {
-          const nx = (localX / rect.width - 0.5) * 2
-          const ny = (localY / rect.height - 0.5) * 2
-          rawRotateY.set(Math.max(-2.2, Math.min(2.2, nx * 2.2)))
-          rawRotateX.set(Math.max(-2.2, Math.min(2.2, -ny * 2.2)))
-        }
+        const rect = rectRef.current ?? el.getBoundingClientRect()
+        el.style.setProperty('--mouse-x', `${(clientX - rect.left).toFixed(1)}px`)
+        el.style.setProperty('--mouse-y', `${(clientY - rect.top).toFixed(1)}px`)
       })
     },
-    [interactive, tilt, rawRotateX, rawRotateY],
+    [interactive],
   )
 
   const handlePointerLeave = useCallback(() => {
     if (!interactive) return
-    setHovered(false)
-    rawRotateX.set(0)
-    rawRotateY.set(0)
-  }, [interactive, rawRotateX, rawRotateY])
+    rectRef.current = null
+    const el = cardRef.current
+    if (el) el.style.setProperty('--spot-opacity', '0')
+  }, [interactive])
 
   const surfaceClass =
     variant === 'elevated'
@@ -109,34 +95,17 @@ export default function LiquidGlassCard({
         : 'liquid-glass'
 
   const showGleam = gleam ?? variant !== 'subtle'
-  const MotionTag = as === 'article' ? motion.article : as === 'section' ? motion.section : motion.div
+  const Tag = as
 
   return (
-    <MotionTag
-      ref={cardRef}
+    <Tag
+      ref={cardRef as never}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
-      onPointerEnter={(event) =>
-        interactive &&
-        !motionOffRef.current &&
-        !isMotionDisabled() &&
-        event.pointerType === 'mouse' &&
-        setHovered(true)
-      }
       onPointerLeave={handlePointerLeave}
-      style={
-        interactive && tilt
-          ? {
-              rotateX,
-              rotateY,
-              transformPerspective: 1100,
-              transformStyle: 'preserve-3d',
-            }
-          : undefined
-      }
       className={`relative overflow-hidden ${surfaceClass} ${className}`}
-      {...(rest as Record<string, unknown>)}
+      {...rest}
     >
-      {/* Calm Optical Surface Refraction & Razor-Thin 1px Top Specular Edge */}
       {showGleam && (
         <>
           <div
@@ -152,25 +121,24 @@ export default function LiquidGlassCard({
         </>
       )}
 
-      {/* Cursor-Tracked Optical Refraction & 1px Specular Edge Rim */}
       {interactive && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] transition-opacity duration-300"
+            className="liquid-card-spotlight pointer-events-none absolute inset-0 z-[1] transition-opacity duration-200"
             style={{
-              opacity: hovered ? 1 : 0,
+              opacity: 'var(--spot-opacity, 0)',
               background:
-                'radial-gradient(280px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 64%)',
+                'radial-gradient(260px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 64%)',
             }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-px transition-opacity duration-300"
+            className="liquid-card-spotlight pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-px transition-opacity duration-200"
             style={{
-              opacity: hovered ? 1 : 0,
+              opacity: 'var(--spot-opacity, 0)',
               background:
-                'radial-gradient(220px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), rgba(125, 211, 252, 0.28) 46%, transparent 76%)',
+                'radial-gradient(210px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), rgba(125, 211, 252, 0.26) 46%, transparent 76%)',
               WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
               WebkitMaskComposite: 'xor',
               maskComposite: 'exclude',
@@ -180,6 +148,6 @@ export default function LiquidGlassCard({
       )}
 
       <div className="relative z-[2] h-full">{children}</div>
-    </MotionTag>
+    </Tag>
   )
 }
