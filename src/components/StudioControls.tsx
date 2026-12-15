@@ -157,6 +157,96 @@ export function Orb({ download = false }: { download?: boolean }) {
 }
 
 /**
+ * 3D Translucent Apple Liquid Glass Profile Silhouette Icon
+ * Combines luminous inner water-bubble refraction + curved specular catchlights
+ * with the portfolio's signature sapphire-azure optical glass palette.
+ */
+function LiquidProfileIcon() {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      aria-hidden="true"
+      className="size-[24px] shrink-0 overflow-visible drop-shadow-[0_2px_4px_rgba(29,78,216,0.26)] transition-transform duration-300 ease-[var(--ease-liquid)] group-hover:scale-[1.07]"
+    >
+      <defs>
+        <radialGradient id="lg-prof-head" cx="42%" cy="36%" r="64%" fx="34%" fy="28%">
+          <stop offset="0%" stopColor="#f8fafc" stopOpacity="0.98" />
+          <stop offset="38%" stopColor="#bae6fd" stopOpacity="0.92" />
+          <stop offset="76%" stopColor="#3b82f6" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="1" />
+        </radialGradient>
+        <radialGradient id="lg-prof-body" cx="46%" cy="44%" r="66%" fx="38%" fy="30%">
+          <stop offset="0%" stopColor="#f0f9ff" stopOpacity="0.96" />
+          <stop offset="42%" stopColor="#93c5fd" stopOpacity="0.90" />
+          <stop offset="78%" stopColor="#2563eb" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#1e40af" stopOpacity="1" />
+        </radialGradient>
+        <linearGradient id="lg-prof-bevel" x1="16%" y1="6%" x2="84%" y2="94%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+          <stop offset="48%" stopColor="#7dd3fc" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.55" />
+        </linearGradient>
+      </defs>
+
+      {/* 3D Liquid-Bubble Head Sphere */}
+      <circle
+        cx="18"
+        cy="11.3"
+        r="5.5"
+        fill="url(#lg-prof-head)"
+        stroke="url(#lg-prof-bevel)"
+        strokeWidth="1.05"
+      />
+      {/* Upper-right curved glossy bubble highlight on head */}
+      <path
+        d="M 16.6 7.5 A 3.9 3.9 0 0 1 21.5 10.7"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        opacity="0.94"
+      />
+      {/* Subtle lower caustic rim reflection on head */}
+      <path
+        d="M 15.2 14.8 A 4.1 4.1 0 0 0 20.5 15.0"
+        fill="none"
+        stroke="#e0f2fe"
+        strokeWidth="0.85"
+        strokeLinecap="round"
+        opacity="0.76"
+      />
+
+      {/* 3D Liquid-Bubble Shoulder Dome */}
+      <path
+        d="M 6.9 26.2 C 7.3 21.0, 11.5 18.4, 18 18.4 C 24.5 18.4, 28.7 21.0, 29.1 26.2 C 29.25 27.8, 28.0 28.8, 26.2 28.8 L 9.8 28.8 C 8.0 28.8, 6.75 27.8, 6.9 26.2 Z"
+        fill="url(#lg-prof-body)"
+        stroke="url(#lg-prof-bevel)"
+        strokeWidth="1.05"
+        strokeLinejoin="round"
+      />
+      {/* Sweeping glossy bubble catchlight along upper-right shoulder dome */}
+      <path
+        d="M 16.4 20.0 C 21.4 20.0, 25.2 22.0, 26.6 25.4"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        opacity="0.92"
+      />
+      {/* Lower water-meniscus reflection along base */}
+      <path
+        d="M 10.8 27.3 L 25.2 27.3"
+        fill="none"
+        stroke="#e0f2fe"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+        opacity="0.72"
+      />
+    </svg>
+  )
+}
+
+/**
  * Legacy compatibility export preserved for external consumers;
  * primary segmented tracks and header nav use `LiquidDropletTrack` directly.
  */
@@ -438,8 +528,11 @@ export function StudioHeader({
           onClick={(e) => handleNavClick(e, 'profile')}
           className="group flex min-h-10 min-w-0 items-center gap-2.5 whitespace-nowrap transition-transform duration-200 ease-[var(--ease-liquid)] active:scale-[0.98]"
         >
-          <span className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full font-mono text-xs font-bold tracking-tight text-[var(--ink-primary)] transition-transform duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5">
-            GB
+          <span
+            data-testid="header-profile-orb"
+            className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full transition-transform duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5"
+          >
+            <LiquidProfileIcon />
           </span>
           <span className="truncate text-sm font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[15px]">
             {PROFILE.name[lang]}
