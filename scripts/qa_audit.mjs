@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 
 const PROJECT_ROOT = path.resolve('d:/Study/CV/portfolio-web')
 const SCREENSHOT_DIR = path.resolve(
-  'C:/Users/baobe/.gemini/antigravity/brain/d0813759-615c-4f66-82af-24f0bc9d275d/qa_screenshots_v4',
+  'C:/Users/baobe/.gemini/antigravity/brain/d0813759-615c-4f66-82af-24f0bc9d275d/qa_screenshots_v5',
 )
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const BASE_URL = 'http://127.0.0.1:4173'
@@ -188,6 +188,16 @@ async function main() {
     // Verify default header CV href is VI & default Shcare tab is Y11 Gerber
     const navCvHref = await page.locator('header a[download]').first().getAttribute('href')
     assert(navCvHref && navCvHref.includes('Nguyen_Gia_Bao_CV_VI.pdf'), `Expected VI CV href, got ${navCvHref}`)
+
+    await page.waitForTimeout(800)
+    const metricBadges = await page
+      .locator('#profile .grid.sm\\:grid-cols-3 span.tabular-nums')
+      .allInnerTexts()
+    assert(
+      metricBadges.join(',') === '04,03,16k',
+      `Hero metric badges did not settle cleanly: got [${metricBadges.join(', ')}]`,
+    )
+    console.log('[OK] Hero animated counters settled at:', metricBadges.join(' · '))
 
     await captureSectionShots(page, 'dark-vi-1440')
 

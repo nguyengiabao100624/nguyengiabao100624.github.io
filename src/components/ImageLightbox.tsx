@@ -23,6 +23,8 @@ export default function ImageLightbox({
   onSelect,
 }: ImageLightboxProps) {
   const [zoomIdx, setZoomIdx] = useState(0)
+  const [navDir, setNavDir] = useState<1 | -1>(1)
+  const [slideSeq, setSlideSeq] = useState(0)
 
   const isOpen = activeIndex !== null && items.length > 0 && activeIndex < items.length
   const current = isOpen ? items[activeIndex] : null
@@ -36,13 +38,28 @@ export default function ImageLightbox({
 
   const goPrev = useCallback(() => {
     if (activeIndex === null) return
+    setNavDir(-1)
+    setSlideSeq((s) => s + 1)
     onSelect((activeIndex - 1 + items.length) % items.length)
   }, [activeIndex, items.length, onSelect])
 
   const goNext = useCallback(() => {
     if (activeIndex === null) return
+    setNavDir(1)
+    setSlideSeq((s) => s + 1)
     onSelect((activeIndex + 1) % items.length)
   }, [activeIndex, items.length, onSelect])
+
+  const selectIndex = useCallback(
+    (index: number) => {
+      if (activeIndex !== null && index !== activeIndex) {
+        setNavDir(index > activeIndex ? 1 : -1)
+        setSlideSeq((s) => s + 1)
+      }
+      onSelect(index)
+    },
+    [activeIndex, onSelect],
+  )
 
   const zoomIn = useCallback(() => {
     setZoomIdx((prev) => Math.min(prev + 1, ZOOM_LEVELS.length - 1))
@@ -194,33 +211,71 @@ export default function ImageLightbox({
                 if (e.target === e.currentTarget) onClose()
               }}
             >
-              <motion.div
-                key={current.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                onClick={cycleZoom}
-                style={{
-                  width: zoom === 1 ? 'min(100%, 1080px)' : `${Math.round(zoom * 980)}px`,
-                  height: zoom === 1 ? 'min(100%, 70vh)' : `${Math.round(zoom * 560)}px`,
-                }}
-                className={`relative shrink-0 overflow-hidden rounded-[24px] border border-white/18 shadow-2xl transition-[width,height] duration-250 ${
-                  current.lightPaperBackdrop ? 'schematic-paper p-3' : 'bg-[#090d14]'
-                } ${zoom < 2.5 ? 'cursor-zoom-in' : 'cursor-zoom-out'}`}
-              >
-                <HardwareImage
-                  src={current.src}
-                  fallbackSrc={current.fallbackSrc}
-                  filename={current.filename}
-                  alt={current.caption[lang]}
-                  lang={lang}
-                  specTag={current.specTag}
-                  variant={current.category ?? 'hardware'}
-                  lightPaperBackdrop={current.lightPaperBackdrop}
-                  imgClassName="object-contain"
-                  eager
-                />
-              </motion.div>
+              <AnimatePresence mode="popLayout" initial={false} custom={navDir}>
+                <motion.div
+                  key={current.id}
+                  custom={navDir}
+                  initial={{
+                    opacity: 0,
+                    x: navDir * 72,
+                    scale: 0.95,
+                    filter: 'blur(8px)',
+                  }}
+                  animate={{
+                    opacity: 1,
+                    x: 0,
+                    scale: 1,
+                    filter: 'blur(0px)',
+                  }}
+                  exit={{
+                    opacity: 0,
+                    x: -navDir * 68,
+                    scale: 0.94,
+                    filter: 'blur(8px)',
+                  }}
+                  transition={{
+                    x: { type: 'spring', stiffness: 260, damping: 26 },
+                    scale: { type: 'spring', stiffness: 280, damping: 28 },
+                    opacity: { duration: 0.24 },
+                    filter: { duration: 0.28 },
+                  }}
+                  onClick={cycleZoom}
+                  style={{
+                    width: zoom === 1 ? 'min(100%, 1080px)' : `${Math.round(zoom * 980)}px`,
+                    height: zoom === 1 ? 'min(100%, 70vh)' : `${Math.round(zoom * 560)}px`,
+                  }}
+                  className={`relative shrink-0 overflow-hidden rounded-[24px] border border-white/22 shadow-2xl transition-[width,height] duration-250 ${
+                    current.lightPaperBackdrop ? 'schematic-paper p-3' : 'bg-[#090d14]'
+                  } ${zoom < 2.5 ? 'cursor-zoom-in' : 'cursor-zoom-out'}`}
+                >
+                  <HardwareImage
+                    src={current.src}
+                    fallbackSrc={current.fallbackSrc}
+                    filename={current.filename}
+                    alt={current.caption[lang]}
+                    lang={lang}
+                    specTag={current.specTag}
+                    variant={current.category ?? 'hardware'}
+                    lightPaperBackdrop={current.lightPaperBackdrop}
+                    imgClassName="object-contain"
+                    eager
+                  />
+                  {slideSeq > 0 && (
+                    <motion.div
+                      key={`lb-wave-${slideSeq}`}
+                      aria-hidden="true"
+                      initial={{ x: navDir > 0 ? '-115%' : '115%', opacity: 0 }}
+                      animate={{ x: navDir > 0 ? '135%' : '-135%', opacity: [0, 0.85, 0] }}
+                      transition={{ duration: 0.54, ease: [0.16, 1, 0.3, 1] }}
+                      className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[40%] -skew-x-12 rounded-full backdrop-blur-[5px]"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(186,230,253,0.22) 30%, rgba(255,255,255,0.58) 50%, rgba(56,189,248,0.18) 70%, transparent 100%)',
+                      }}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
 
@@ -250,7 +305,7 @@ export default function ImageLightbox({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => onSelect(index)}
+                        onClick={() => selectIndex(index)}
                         className={`group relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border transition ${
                           selected
                             ? 'border-sky-400 ring-2 ring-sky-400/35'

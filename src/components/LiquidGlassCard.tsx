@@ -6,13 +6,14 @@ import {
   type HTMLAttributes,
   type PointerEvent,
   type ReactNode,
-  type RefObject,
 } from 'react'
+import { motion, useMotionValue, useSpring } from 'motion/react'
 
 interface LiquidGlassCardProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode
   variant?: 'default' | 'elevated' | 'subtle'
   interactive?: boolean
+  tilt?: boolean
   gleam?: boolean
   as?: 'div' | 'article' | 'section'
 }
@@ -21,8 +22,9 @@ export default function LiquidGlassCard({
   children,
   variant = 'default',
   interactive = true,
+  tilt = true,
   gleam,
-  as: Tag = 'div',
+  as = 'div',
   className = '',
   ...rest
 }: LiquidGlassCardProps) {
@@ -30,6 +32,11 @@ export default function LiquidGlassCard({
   const rafRef = useRef<number | null>(null)
   const reducedMotionRef = useRef(false)
   const [hovered, setHovered] = useState(false)
+
+  const rawRotateX = useMotionValue(0)
+  const rawRotateY = useMotionValue(0)
+  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 24, mass: 0.7 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 24, mass: 0.7 })
 
   useEffect(() => {
     reducedMotionRef.current =
@@ -51,12 +58,27 @@ export default function LiquidGlassCard({
         const el = cardRef.current
         if (!el) return
         const rect = el.getBoundingClientRect()
-        el.style.setProperty('--mouse-x', `${clientX - rect.left}px`)
-        el.style.setProperty('--mouse-y', `${clientY - rect.top}px`)
+        const localX = clientX - rect.left
+        const localY = clientY - rect.top
+        el.style.setProperty('--mouse-x', `${localX}px`)
+        el.style.setProperty('--mouse-y', `${localY}px`)
+        if (tilt && rect.width > 0 && rect.height > 0) {
+          const nx = localX / rect.width - 0.5
+          const ny = localY / rect.height - 0.5
+          rawRotateY.set(nx * 3.8)
+          rawRotateX.set(-ny * 3.2)
+        }
       })
     },
-    [interactive],
+    [interactive, tilt, rawRotateX, rawRotateY],
   )
+
+  const handlePointerLeave = useCallback(() => {
+    if (!interactive) return
+    setHovered(false)
+    rawRotateX.set(0)
+    rawRotateY.set(0)
+  }, [interactive, rawRotateX, rawRotateY])
 
   const surfaceClass =
     variant === 'elevated'
@@ -66,10 +88,11 @@ export default function LiquidGlassCard({
         : 'liquid-glass'
 
   const showGleam = gleam ?? variant !== 'subtle'
+  const MotionTag = as === 'article' ? motion.article : as === 'section' ? motion.section : motion.div
 
   return (
-    <Tag
-      ref={cardRef as RefObject<HTMLDivElement>}
+    <MotionTag
+      ref={cardRef}
       onPointerMove={handlePointerMove}
       onPointerEnter={(event) =>
         interactive &&
@@ -77,45 +100,61 @@ export default function LiquidGlassCard({
         event.pointerType === 'mouse' &&
         setHovered(true)
       }
-      onPointerLeave={() => interactive && setHovered(false)}
+      onPointerLeave={handlePointerLeave}
+      style={
+        interactive && tilt
+          ? {
+              rotateX,
+              rotateY,
+              transformPerspective: 1100,
+              transformStyle: 'preserve-3d',
+            }
+          : undefined
+      }
       className={`relative overflow-hidden ${surfaceClass} ${className}`}
-      {...rest}
+      {...(rest as Record<string, unknown>)}
     >
-      {/* Signature Apple Liquid Glass Overhead Specular Catchlight */}
+      {/* Glossy Wet-Glass Diagonal Surface Sheen */}
       {showGleam && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 z-[1] h-px"
+            className="pointer-events-none absolute inset-0 z-[1] opacity-85"
+            style={{ background: 'var(--glass-surface-sheen)' }}
+          />
+          {/* Razor-Sharp Overhead Specular Catchlight + Luminous Center Hotspot Flare */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-0 z-[1] h-[1.5px]"
             style={{ background: 'var(--glass-top-gleam)' }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-14 opacity-75"
-            style={{ background: 'var(--glass-top-bloom)' }}
+            className="pointer-events-none absolute top-0 left-1/2 z-[1] h-10 w-[56%] -translate-x-1/2 opacity-90 blur-[6px]"
+            style={{ background: 'var(--glass-top-hotspot)' }}
           />
         </>
       )}
 
-      {/* Cursor-Tracked Optical Refraction & 1px Specular Edge Rim */}
+      {/* Cursor-Tracked Optical Lens Glare & Iridescent Specular Prism Rim */}
       {interactive && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 z-[1] transition-opacity duration-300"
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 68%)',
+                'radial-gradient(320px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 64%)',
             }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-[1px] transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-[1.5px] transition-opacity duration-300"
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(280px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), transparent 72%)',
+                'radial-gradient(230px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), rgba(125,211,252,0.42) 42%, rgba(167,139,250,0.18) 62%, transparent 78%)',
               WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
               WebkitMaskComposite: 'xor',
               maskComposite: 'exclude',
@@ -125,6 +164,6 @@ export default function LiquidGlassCard({
       )}
 
       <div className="relative z-[2] h-full">{children}</div>
-    </Tag>
+    </MotionTag>
   )
 }

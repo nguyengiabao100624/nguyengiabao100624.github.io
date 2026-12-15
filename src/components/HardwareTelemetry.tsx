@@ -377,9 +377,9 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
             return (
               <div
                 key={sensor.name}
-                className={`flex flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition ${
+                className={`flex flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition duration-250 ${
                   isAlertSensor
-                    ? 'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-200'
+                    ? 'animate-pulse border-amber-500/70 bg-amber-500/20 text-amber-700 shadow-[0_0_20px_-4px_rgba(245,158,11,0.55)] dark:text-amber-200'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]'
                 }`}
               >
@@ -403,7 +403,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 }
 
 /* ==========================================================================
-   3. AI Maze Solver 5x5 BFS Shortest-Path Micro-Grid (Theme-Adaptive + Real Randomized Solvable Replay)
+   3. AI Maze Solver 5x5 Recursive-Backtracker Maze + Real BFS Shortest-Path
    ========================================================================== */
 type Cell = [number, number]
 type WallSegment = readonly [number, number, number, number]
@@ -462,41 +462,49 @@ function generateSolvableMaze(seedIndex: number): { walls: WallSegment[]; path: 
     }
   }
 
-  // Deterministic pseudo-random generator per replay click for clean reproducible variety
-  let state = (seedIndex * 2654435761 + 1013904223) >>> 0
-  const nextRand = () => {
-    state = (1664525 * state + 1013904223) >>> 0
-    return state / 0xffffffff
-  }
+  // Recursive-backtracker 5x5 perfect maze generator for authentic varied replay every click
+  const N = 5
+  const visited = Array.from({ length: N }, () => Array(N).fill(false))
+  const vWalls = Array.from({ length: N }, () => Array(N - 1).fill(true)) // vertical walls between x and x+1
+  const hWalls = Array.from({ length: N - 1 }, () => Array(N).fill(true)) // horizontal walls between y and y+1
 
-  const candidates: WallSegment[] = []
-  for (let x = 1; x <= 4; x++) {
-    for (let y = 0; y < 5; y++) candidates.push([x, y, x, y + 1])
-  }
-  for (let y = 1; y <= 4; y++) {
-    for (let x = 0; x < 5; x++) candidates.push([x, y, x + 1, y])
-  }
-
-  for (let attempt = 0; attempt < 16; attempt++) {
-    const shuffled = [...candidates].sort(() => nextRand() - 0.5)
-    const chosen: WallSegment[] = []
-    for (const seg of shuffled) {
-      if (chosen.length >= 13) break
-      const trial = [...chosen, seg]
-      const solved = findMazePath(trial)
-      if (solved && solved.length >= 9) {
-        chosen.push(seg)
-      }
+  const carve = (x: number, y: number) => {
+    visited[y][x] = true
+    const dirs: readonly [number, number][] = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]
+    const shuffled = [...dirs].sort(() => Math.random() - 0.5)
+    for (const [dx, dy] of shuffled) {
+      const nx = x + dx
+      const ny = y + dy
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N || visited[ny][nx]) continue
+      if (dx === 1) vWalls[y][x] = false
+      else if (dx === -1) vWalls[y][nx] = false
+      else if (dy === 1) hWalls[y][x] = false
+      else if (dy === -1) hWalls[ny][x] = false
+      carve(nx, ny)
     }
-    const finalPath = findMazePath(chosen)
-    if (finalPath && finalPath.length >= 10) {
-      return { walls: chosen, path: finalPath }
+  }
+  carve(0, 0)
+
+  const walls: WallSegment[] = []
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N - 1; x++) {
+      if (vWalls[y][x]) walls.push([x + 1, y, x + 1, y + 1])
+    }
+  }
+  for (let y = 0; y < N - 1; y++) {
+    for (let x = 0; x < N; x++) {
+      if (hWalls[y][x]) walls.push([x, y + 1, x + 1, y + 1])
     }
   }
 
   return {
-    walls: [...INITIAL_MAZE_WALLS],
-    path: findMazePath(INITIAL_MAZE_WALLS) ?? [[0, 0]],
+    walls,
+    path: findMazePath(walls) ?? [[0, 0]],
   }
 }
 
