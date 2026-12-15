@@ -18,6 +18,13 @@ interface LiquidGlassCardProps extends HTMLAttributes<HTMLDivElement> {
   as?: 'div' | 'article' | 'section'
 }
 
+function isMotionDisabled(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-motion') === 'off'
+  )
+}
+
 export default function LiquidGlassCard({
   children,
   variant = 'default',
@@ -30,25 +37,39 @@ export default function LiquidGlassCard({
 }: LiquidGlassCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null)
   const rafRef = useRef<number | null>(null)
-  const reducedMotionRef = useRef(false)
+  const motionOffRef = useRef(false)
   const [hovered, setHovered] = useState(false)
 
   const rawRotateX = useMotionValue(0)
   const rawRotateY = useMotionValue(0)
-  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 24, mass: 0.7 })
-  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 24, mass: 0.7 })
+  const rotateX = useSpring(rawRotateX, { stiffness: 220, damping: 26, mass: 0.7 })
+  const rotateY = useSpring(rawRotateY, { stiffness: 220, damping: 26, mass: 0.7 })
 
   useEffect(() => {
-    reducedMotionRef.current =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    const syncMotion = () => {
+      const off = isMotionDisabled()
+      motionOffRef.current = off
+      if (off) {
+        setHovered(false)
+        rawRotateX.set(0)
+        rawRotateY.set(0)
+      }
+    }
+    syncMotion()
+    const observer = new MutationObserver(syncMotion)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    })
     return () => {
+      observer.disconnect()
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current)
     }
-  }, [])
+  }, [rawRotateX, rawRotateY])
 
   const handlePointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
-      if (!interactive || reducedMotionRef.current || !cardRef.current) return
+      if (!interactive || motionOffRef.current || isMotionDisabled() || !cardRef.current) return
       if (event.pointerType !== 'mouse') return
       const clientX = event.clientX
       const clientY = event.clientY
@@ -63,10 +84,10 @@ export default function LiquidGlassCard({
         el.style.setProperty('--mouse-x', `${localX}px`)
         el.style.setProperty('--mouse-y', `${localY}px`)
         if (tilt && rect.width > 0 && rect.height > 0) {
-          const nx = localX / rect.width - 0.5
-          const ny = localY / rect.height - 0.5
-          rawRotateY.set(nx * 3.8)
-          rawRotateX.set(-ny * 3.2)
+          const nx = (localX / rect.width - 0.5) * 2
+          const ny = (localY / rect.height - 0.5) * 2
+          rawRotateY.set(Math.max(-2.2, Math.min(2.2, nx * 2.2)))
+          rawRotateX.set(Math.max(-2.2, Math.min(2.2, -ny * 2.2)))
         }
       })
     },
@@ -96,7 +117,8 @@ export default function LiquidGlassCard({
       onPointerMove={handlePointerMove}
       onPointerEnter={(event) =>
         interactive &&
-        !reducedMotionRef.current &&
+        !motionOffRef.current &&
+        !isMotionDisabled() &&
         event.pointerType === 'mouse' &&
         setHovered(true)
       }
@@ -114,29 +136,23 @@ export default function LiquidGlassCard({
       className={`relative overflow-hidden ${surfaceClass} ${className}`}
       {...(rest as Record<string, unknown>)}
     >
-      {/* Glossy Wet-Glass Diagonal Surface Sheen */}
+      {/* Calm Optical Surface Refraction & Razor-Thin 1px Top Specular Edge */}
       {showGleam && (
         <>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] opacity-85"
+            className="pointer-events-none absolute inset-0 z-[1] opacity-70"
             style={{ background: 'var(--glass-surface-sheen)' }}
           />
-          {/* Razor-Sharp Overhead Specular Catchlight + Luminous Center Hotspot Flare */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-0 z-[1] h-[1.5px]"
+            className="pointer-events-none absolute inset-x-6 top-0 z-[1] h-px"
             style={{ background: 'var(--glass-top-gleam)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-1/2 z-[1] h-10 w-[56%] -translate-x-1/2 opacity-90 blur-[6px]"
-            style={{ background: 'var(--glass-top-hotspot)' }}
           />
         </>
       )}
 
-      {/* Cursor-Tracked Optical Lens Glare & Iridescent Specular Prism Rim */}
+      {/* Cursor-Tracked Optical Refraction & 1px Specular Edge Rim */}
       {interactive && (
         <>
           <div
@@ -145,16 +161,16 @@ export default function LiquidGlassCard({
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(320px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 64%)',
+                'radial-gradient(280px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-surface), transparent 64%)',
             }}
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-[1.5px] transition-opacity duration-300"
+            className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] p-px transition-opacity duration-300"
             style={{
               opacity: hovered ? 1 : 0,
               background:
-                'radial-gradient(230px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), rgba(125,211,252,0.42) 42%, rgba(167,139,250,0.18) 62%, transparent 78%)',
+                'radial-gradient(220px circle at var(--mouse-x, 50%) var(--mouse-y, 0%), var(--spotlight-rim), rgba(125, 211, 252, 0.28) 46%, transparent 76%)',
               WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
               WebkitMaskComposite: 'xor',
               maskComposite: 'exclude',

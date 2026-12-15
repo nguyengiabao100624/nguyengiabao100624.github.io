@@ -42,7 +42,7 @@ export default function App() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <div className="isolate min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] selection:bg-[var(--accent-soft)] selection:text-[var(--accent-text)]">
         <StudioLightBackdrop />
         <StudioHeader

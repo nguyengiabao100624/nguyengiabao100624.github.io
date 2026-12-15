@@ -154,7 +154,7 @@ export const PROFILE = {
       navLabel: 'Tải CV',
       heroLabel: 'Tải CV (PDF)',
       fullLabel: 'CV Tiếng Việt (PDF)',
-      badge: 'PDF · Harvard ATS',
+      badge: 'PDF · BẢN TIẾNG VIỆT',
     },
     en: {
       href: '/cv/Nguyen_Gia_Bao_CV_EN.pdf',
@@ -162,7 +162,7 @@ export const PROFILE = {
       navLabel: 'Download CV',
       heroLabel: 'Download CV (PDF)',
       fullLabel: 'English CV (PDF)',
-      badge: 'PDF · Harvard ATS',
+      badge: 'PDF · ENGLISH VERSION',
     },
   },
   heroMetrics: [

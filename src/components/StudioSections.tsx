@@ -1,5 +1,18 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValue,
+  useSpring,
+} from 'motion/react'
 import {
   ArrowDownToLine,
   ArrowUp,
@@ -33,7 +46,11 @@ import {
 import type { CopyKey } from '@/hooks/useCopyFeedback'
 import { GitHubIcon, LinkedInIcon } from './BrandIcons'
 import HardwareImage from './HardwareImage'
-import { Healthy365MicroMonitor, MazeSolverMicroGrid, ShcarePcgMonitor } from './HardwareTelemetry'
+import {
+  Healthy365MicroMonitor,
+  MazeSolverMicroGrid,
+  ShcarePcgMonitor,
+} from './HardwareTelemetry'
 import LiquidGlassCard from './LiquidGlassCard'
 import {
   Beacon,
@@ -63,6 +80,91 @@ const soft = 'text-[var(--ink-secondary)]'
 const meta = 'font-mono text-xs sm:text-sm tabular-nums text-[var(--ink-muted)]'
 const REVEAL_EASE = [0.22, 1, 0.36, 1] as const
 
+let activeAnchorScrollRaf = 0
+
+function smoothScrollToSection(event: MouseEvent<HTMLAnchorElement>, sectionId: string) {
+  const target = document.getElementById(sectionId)
+  if (!target) return
+  event.preventDefault()
+
+  if (activeAnchorScrollRaf) {
+    window.cancelAnimationFrame(activeAnchorScrollRaf)
+    activeAnchorScrollRaf = 0
+  }
+
+  const startY = window.scrollY
+  const targetY =
+    sectionId === 'profile'
+      ? 0
+      : Math.max(0, target.getBoundingClientRect().top + window.scrollY - 82)
+
+  window.history.replaceState(null, '', `#${sectionId}`)
+
+  if (
+    document.documentElement.getAttribute('data-motion') === 'off' ||
+    Math.abs(targetY - startY) < 2
+  ) {
+    window.scrollTo(0, targetY)
+    return
+  }
+
+  const duration = 560
+  const startTime = performance.now()
+
+  const cancelOnUserInput = () => {
+    if (activeAnchorScrollRaf) {
+      window.cancelAnimationFrame(activeAnchorScrollRaf)
+      activeAnchorScrollRaf = 0
+    }
+    cleanupListeners()
+  }
+
+  const cleanupListeners = () => {
+    window.removeEventListener('wheel', cancelOnUserInput)
+    window.removeEventListener('touchstart', cancelOnUserInput)
+  }
+
+  window.addEventListener('wheel', cancelOnUserInput, { passive: true })
+  window.addEventListener('touchstart', cancelOnUserInput, { passive: true })
+
+  const step = (now: number) => {
+    const t = Math.min(1, (now - startTime) / duration)
+    const eased = 1 - Math.pow(1 - t, 3)
+    window.scrollTo(0, startY + (targetY - startY) * eased)
+    if (t < 1) {
+      activeAnchorScrollRaf = window.requestAnimationFrame(step)
+    } else {
+      activeAnchorScrollRaf = 0
+      cleanupListeners()
+    }
+  }
+
+  activeAnchorScrollRaf = window.requestAnimationFrame(step)
+}
+
+function useMotionOff(): boolean {
+  const [motionOff, setMotionOff] = useState<boolean>(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.getAttribute('data-motion') === 'off'
+      : false,
+  )
+
+  useEffect(() => {
+    const sync = () => {
+      setMotionOff(document.documentElement.getAttribute('data-motion') === 'off')
+    }
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  return motionOff
+}
+
 function Reveal({
   children,
   delay = 0,
@@ -72,13 +174,13 @@ function Reveal({
   delay?: number
   className?: string
 }) {
-  const reduced = useReducedMotion()
+  const motionOff = useMotionOff()
   return (
     <motion.div
-      initial={reduced ? false : { opacity: 0, y: 26, scale: 0.975, filter: 'blur(6px)' }}
+      initial={motionOff ? false : { opacity: 0, y: 26, scale: 0.975, filter: 'blur(6px)' }}
       whileInView={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
       viewport={{ once: true, amount: 0.06 }}
-      transition={{ duration: 0.62, delay: reduced ? 0 : delay, ease: REVEAL_EASE }}
+      transition={{ duration: 0.62, delay: motionOff ? 0 : delay, ease: REVEAL_EASE }}
       className={className}
     >
       {children}
@@ -89,7 +191,7 @@ function Reveal({
 function MetricBadgeCounter({ badge }: { badge: string }) {
   const ref = useRef<HTMLSpanElement | null>(null)
   const inView = useInView(ref, { once: true, amount: 0.4 })
-  const reduced = useReducedMotion()
+  const motionOff = useMotionOff()
   const animatedRef = useRef(false)
   const match = badge.match(/^(\d+)(.*)$/)
   const hasNumber = Boolean(match)
@@ -99,7 +201,7 @@ function MetricBadgeCounter({ badge }: { badge: string }) {
   const [display, setDisplay] = useState(badge)
 
   useEffect(() => {
-    if (!inView || reduced || !hasNumber || animatedRef.current) return
+    if (!inView || motionOff || !hasNumber || animatedRef.current) return
     animatedRef.current = true
     let raf = 0
     const start = performance.now()
@@ -114,7 +216,7 @@ function MetricBadgeCounter({ badge }: { badge: string }) {
     }
     raf = window.requestAnimationFrame(step)
     return () => window.cancelAnimationFrame(raf)
-  }, [inView, reduced, hasNumber, target, suffix, padZero, badge])
+  }, [inView, motionOff, hasNumber, target, suffix, padZero, badge])
 
   return (
     <span
@@ -153,20 +255,28 @@ function SocialLinks({
           { title: 'GitHub', href: PROFILE.github, Icon: GitHubIcon, opens: true },
           { title: 'LinkedIn', href: PROFILE.linkedin, Icon: LinkedInIcon, opens: true },
           { title: PROFILE.email, href: `mailto:${PROFILE.email}`, Icon: Mail, opens: false },
-          { title: PROFILE.phone[lang], href: `tel:${PROFILE.phone.rawTel}`, Icon: Phone, opens: false },
+          {
+            title: PROFILE.phone[lang],
+            href: `tel:${PROFILE.phone.rawTel}`,
+            Icon: Phone,
+            opens: false,
+          },
         ]
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
       {items.map(({ title, href, Icon, opens }) => (
         <a
           key={href}
           href={href}
           {...(opens ? external : {})}
-          className="inline-flex min-h-9 items-center gap-1.5 font-mono text-xs font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--accent-text)] sm:text-[13px]"
+          className="liquid-contact-pill group inline-flex min-h-9 max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs font-medium transition duration-200 hover:-translate-y-0.5 active:scale-[0.96] sm:text-[13px]"
         >
-          <Icon className="size-3.5 shrink-0" strokeWidth={1.65} />
-          <span className="[overflow-wrap:anywhere]">{title}</span>
+          <Icon
+            className="size-3.5 shrink-0 text-[var(--accent-text)] transition-transform duration-200 group-hover:scale-110"
+            strokeWidth={1.75}
+          />
+          <span className="truncate">{title}</span>
         </a>
       ))}
     </div>
@@ -178,7 +288,7 @@ function SocialLinks({
    ========================================================================== */
 export function StudioHero(props: ContactProps) {
   const { lang, copied } = props
-  const reduced = useReducedMotion()
+  const motionOff = useMotionOff()
   const avatar = PROFILE.avatar
 
   const rawPX = useMotionValue(0)
@@ -187,12 +297,12 @@ export function StudioHero(props: ContactProps) {
   const pRotY = useSpring(rawPY, { stiffness: 180, damping: 22 })
 
   const handlePortraitMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reduced || event.pointerType !== 'mouse') return
+    if (motionOff || event.pointerType !== 'mouse') return
     const rect = event.currentTarget.getBoundingClientRect()
     const nx = (event.clientX - rect.left) / rect.width - 0.5
     const ny = (event.clientY - rect.top) / rect.height - 0.5
-    rawPY.set(nx * 7)
-    rawPX.set(-ny * 6)
+    rawPY.set(nx * 5.5)
+    rawPX.set(-ny * 4.8)
   }
 
   const handlePortraitLeave = () => {
@@ -209,7 +319,7 @@ export function StudioHero(props: ContactProps) {
       <div className="grid items-center gap-10 lg:grid-cols-12 xl:gap-12">
         <div className="min-w-0 lg:col-span-7">
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 16, filter: 'blur(6px)' }}
+            initial={motionOff ? false : { opacity: 0, y: 16, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ duration: 0.5, ease: REVEAL_EASE }}
             className="flex flex-wrap items-center gap-2.5"
@@ -224,52 +334,56 @@ export function StudioHero(props: ContactProps) {
           </motion.div>
 
           <motion.p
-            initial={reduced ? false : { opacity: 0, y: 16 }}
+            initial={motionOff ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.52, delay: reduced ? 0 : 0.06, ease: REVEAL_EASE }}
+            transition={{ duration: 0.52, delay: motionOff ? 0 : 0.06, ease: REVEAL_EASE }}
             className="mt-6 text-lg font-semibold tracking-tight text-[var(--ink-muted)] sm:text-xl"
           >
             {PROFILE.heroGreeting[lang]}
           </motion.p>
 
           <motion.h1
-            initial={reduced ? false : { opacity: 0, y: 20, filter: 'blur(6px)' }}
+            initial={motionOff ? false : { opacity: 0, y: 20, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.62, delay: reduced ? 0 : 0.12, ease: REVEAL_EASE }}
+            transition={{ duration: 0.62, delay: motionOff ? 0 : 0.12, ease: REVEAL_EASE }}
             className="mt-1 text-balance text-[clamp(2.8rem,5.2vw,4.6rem)] leading-[1.05] font-extrabold tracking-[-0.038em] text-[var(--ink-primary)]"
           >
             {PROFILE.name[lang]}
           </motion.h1>
 
           <motion.p
-            initial={reduced ? false : { opacity: 0, y: 16 }}
+            initial={motionOff ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: reduced ? 0 : 0.18, ease: REVEAL_EASE }}
+            transition={{ duration: 0.55, delay: motionOff ? 0 : 0.18, ease: REVEAL_EASE }}
             className="mt-3.5 text-pretty text-lg font-bold tracking-tight text-[var(--accent-text)] sm:text-2xl"
           >
             {PROFILE.roleSubtitle[lang]}
           </motion.p>
 
           <motion.p
-            initial={reduced ? false : { opacity: 0, y: 16 }}
+            initial={motionOff ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: reduced ? 0 : 0.24, ease: REVEAL_EASE }}
+            transition={{ duration: 0.55, delay: motionOff ? 0 : 0.24, ease: REVEAL_EASE }}
             className={`${prose} mt-4 max-w-[60ch]`}
           >
             {PROFILE.shortIntro[lang]}
           </motion.p>
 
           <motion.div
-            initial={reduced ? false : { opacity: 0, y: 18 }}
+            initial={motionOff ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: reduced ? 0 : 0.3, ease: REVEAL_EASE }}
+            transition={{ duration: 0.55, delay: motionOff ? 0 : 0.3, ease: REVEAL_EASE }}
             className="mt-7 flex flex-wrap items-start gap-3"
           >
             <CvLink key={lang} language={lang} lang={lang} className={primaryPill}>
               {PROFILE.cv[lang].heroLabel}
               <Orb download />
             </CvLink>
-            <a href="#projects" className={`group ${secondaryPill}`}>
+            <a
+              href="#projects"
+              onClick={(e) => smoothScrollToSection(e, 'projects')}
+              className={`group ${secondaryPill}`}
+            >
               {UI_COPY.exploreShcare[lang]}
               <Orb />
             </a>
@@ -281,9 +395,9 @@ export function StudioHero(props: ContactProps) {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={copied === 'email' ? 'checked' : 'copy'}
-                  initial={reduced ? false : { scale: 0.65, opacity: 0 }}
+                  initial={motionOff ? false : { scale: 0.65, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  exit={reduced ? undefined : { scale: 0.65, opacity: 0 }}
+                  exit={motionOff ? undefined : { scale: 0.65, opacity: 0 }}
                   transition={{ duration: 0.16 }}
                   className="inline-flex"
                 >
@@ -299,24 +413,24 @@ export function StudioHero(props: ContactProps) {
           </motion.div>
 
           <motion.div
-            initial={reduced ? false : { opacity: 0 }}
+            initial={motionOff ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.55, delay: reduced ? 0 : 0.36 }}
+            transition={{ duration: 0.55, delay: motionOff ? 0 : 0.36 }}
             className="mt-6"
           >
             <SocialLinks lang={lang} variant="hero" />
           </motion.div>
         </div>
 
-        {/* Right 5 Cols — Interactive 3D Optical Portrait Bezel + Periodic Glossy Light Sheen */}
+        {/* Right 5 Cols — Refined Double-Bezel Optical Portrait Frame */}
         <motion.div
-          initial={reduced ? false : { opacity: 0, y: 28, scale: 0.96, filter: 'blur(8px)' }}
+          initial={motionOff ? false : { opacity: 0, y: 28, scale: 0.96, filter: 'blur(8px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-          transition={{ duration: 0.72, delay: reduced ? 0 : 0.14, ease: REVEAL_EASE }}
+          transition={{ duration: 0.72, delay: motionOff ? 0 : 0.14, ease: REVEAL_EASE }}
           onPointerMove={handlePortraitMove}
           onPointerLeave={handlePortraitLeave}
           style={
-            reduced
+            motionOff
               ? undefined
               : {
                   rotateX: pRotX,
@@ -329,13 +443,8 @@ export function StudioHero(props: ContactProps) {
           <div className="portrait-bezel relative overflow-hidden rounded-[30px] p-2.5 sm:p-3">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 z-10 h-[1.5px]"
+              className="pointer-events-none absolute inset-x-10 top-0 z-10 h-px opacity-60"
               style={{ background: 'var(--glass-top-gleam)' }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-1/2 z-10 h-9 w-[54%] -translate-x-1/2 opacity-90 blur-[6px]"
-              style={{ background: 'var(--glass-top-hotspot)' }}
             />
             <figure className="relative aspect-[4/4.35] overflow-hidden rounded-[22px] bg-[#0b1220]">
               <HardwareImage
@@ -348,10 +457,10 @@ export function StudioHero(props: ContactProps) {
                 imgClassName="object-cover object-top"
                 eager
               />
-              {/* Periodic Glossy Crystal Sheen Sweeping Across Glass Portrait */}
+              {/* Periodic Subtle Crystal Sheen Sweeping Across Glass Portrait */}
               <div
                 aria-hidden="true"
-                className="animate-portrait-sheen pointer-events-none absolute inset-y-0 left-0 z-10 w-[42%] bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                className="animate-portrait-sheen pointer-events-none absolute inset-y-0 left-0 z-10 w-[42%] bg-gradient-to-r from-transparent via-white/25 to-transparent"
               />
               <div
                 aria-hidden="true"
@@ -385,7 +494,7 @@ export function StudioHero(props: ContactProps) {
         </motion.div>
       </div>
 
-      {/* 3 Luminous Proof Capsules with Animated Count-Up & Glossy 3D Tilt */}
+      {/* 3 Luminous Proof Capsules with Animated Count-Up & Subtle Tilt */}
       <div className="mt-10 grid gap-4 sm:grid-cols-3 lg:mt-14">
         {PROFILE.heroMetrics.map((metric, idx) => (
           <Reveal key={metric.value.en} delay={0.18 + idx * 0.08}>
@@ -460,7 +569,7 @@ export function StudioProjects({
   })
   const [stage, setStage] = useState<string | null>('01')
   const [projectFilter, setProjectFilter] = useState<'all' | 'iot' | 'ai'>('all')
-  const reduced = useReducedMotion()
+  const motionOff = useMotionOff()
 
   const photoIndex = Math.max(
     gallery.findIndex((item) => item.id === photoState.id),
@@ -468,11 +577,18 @@ export function StudioProjects({
   )
   const media = gallery[photoIndex]
 
+  const selectPhotoByIndex = (nextIdx: number, explicitDir?: 1 | -1) => {
+    const item = gallery[nextIdx]
+    if (!item || item.id === photoState.id) return
+    const dir: 1 | -1 = explicitDir ?? (nextIdx >= photoIndex ? 1 : -1)
+    setPhotoState((prev) => ({ id: item.id, dir, seq: prev.seq + 1 }))
+  }
+
   const handlePhotoChange = (nextId: string) => {
     if (nextId === photoState.id) return
     const nextIdx = gallery.findIndex((item) => item.id === nextId)
-    const dir: 1 | -1 = nextIdx >= photoIndex ? 1 : -1
-    setPhotoState((prev) => ({ id: nextId, dir, seq: prev.seq + 1 }))
+    if (nextIdx < 0) return
+    selectPhotoByIndex(nextIdx)
   }
 
   const secondaryProjects = PROJECTS.slice(1).filter((p) => {
@@ -534,14 +650,14 @@ export function StudioProjects({
                           key={media.id}
                           custom={photoState.dir}
                           variants={
-                            reduced
+                            motionOff
                               ? undefined
                               : {
                                   enter: (dir: number) => ({
                                     opacity: 0,
                                     x: dir * 72,
-                                    scale: 1.05,
-                                    filter: 'blur(10px)',
+                                    scale: 1.045,
+                                    filter: 'blur(8px)',
                                   }),
                                   center: {
                                     opacity: 1,
@@ -552,21 +668,23 @@ export function StudioProjects({
                                   exit: (dir: number) => ({
                                     opacity: 0,
                                     x: -dir * 66,
-                                    scale: 0.94,
-                                    filter: 'blur(10px)',
+                                    scale: 0.945,
+                                    filter: 'blur(8px)',
                                   }),
                                 }
                           }
-                          initial={reduced ? false : 'enter'}
-                          animate={reduced ? undefined : 'center'}
-                          exit={reduced ? undefined : 'exit'}
+                          initial={motionOff ? false : 'enter'}
+                          animate={motionOff ? undefined : 'center'}
+                          exit={motionOff ? undefined : 'exit'}
                           transition={{
-                            x: { type: 'spring', stiffness: 230, damping: 24, mass: 0.9 },
-                            scale: { type: 'spring', stiffness: 250, damping: 25 },
+                            x: { type: 'spring', stiffness: 235, damping: 24, mass: 0.88 },
+                            scale: { type: 'spring', stiffness: 255, damping: 25 },
                             opacity: { duration: 0.28 },
-                            filter: { duration: 0.34, ease: REVEAL_EASE },
+                            filter: { duration: 0.32, ease: REVEAL_EASE },
                           }}
-                          className={`absolute inset-0 ${media.lightPaperBackdrop ? 'p-1.5' : 'p-2 sm:p-3'}`}
+                          className={`absolute inset-0 ${
+                            media.lightPaperBackdrop ? 'p-1.5' : 'p-2 sm:p-3'
+                          }`}
                         >
                           <HardwareImage
                             src={media.src}
@@ -577,39 +695,41 @@ export function StudioProjects({
                             variant={media.category}
                             specTag={media.specTag}
                             lightPaperBackdrop={media.lightPaperBackdrop}
-                            imgClassName="object-contain transition-transform duration-500 ease-[var(--ease-quint)] group-hover/stage:scale-[1.03]"
+                            imgClassName="object-contain transition-transform duration-500 ease-[var(--ease-quint)] group-hover/stage:scale-[1.025]"
                             eager
                           />
                         </motion.div>
                       </AnimatePresence>
                     </button>
 
-                    {/* Prev / Next Liquid Glass Arrow Orbs for Instant Swiping */}
+                    {/* Always-Visible Prev / Next Liquid Glass Arrow Orbs */}
                     <button
                       type="button"
+                      data-testid="shcare-prev-orb"
                       onClick={() => {
                         const prevIdx = (photoIndex - 1 + gallery.length) % gallery.length
-                        setPhotoState((s) => ({ id: gallery[prevIdx].id, dir: -1, seq: s.seq + 1 }))
+                        selectPhotoByIndex(prevIdx, -1)
                       }}
                       aria-label={UI_COPY.prevPhoto[lang]}
-                      className="photo-chip-glass absolute top-1/2 left-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full opacity-80 transition duration-200 hover:scale-110 hover:opacity-100 active:scale-95 sm:opacity-0 sm:group-hover/stage:opacity-100"
+                      className="photo-chip-glass absolute top-1/2 left-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full opacity-90 transition duration-200 hover:scale-110 hover:opacity-100 active:scale-90 sm:size-10"
                     >
-                      <ChevronLeft size={17} strokeWidth={1.8} />
+                      <ChevronLeft size={17} strokeWidth={1.85} />
                     </button>
                     <button
                       type="button"
+                      data-testid="shcare-next-orb"
                       onClick={() => {
                         const nextIdx = (photoIndex + 1) % gallery.length
-                        setPhotoState((s) => ({ id: gallery[nextIdx].id, dir: 1, seq: s.seq + 1 }))
+                        selectPhotoByIndex(nextIdx, 1)
                       }}
                       aria-label={UI_COPY.nextPhoto[lang]}
-                      className="photo-chip-glass absolute top-1/2 right-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full opacity-80 transition duration-200 hover:scale-110 hover:opacity-100 active:scale-95 sm:opacity-0 sm:group-hover/stage:opacity-100"
+                      className="photo-chip-glass absolute top-1/2 right-3 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full opacity-90 transition duration-200 hover:scale-110 hover:opacity-100 active:scale-90 sm:size-10"
                     >
-                      <ChevronRight size={17} strokeWidth={1.8} />
+                      <ChevronRight size={17} strokeWidth={1.85} />
                     </button>
 
-                    {/* Directional Liquid-Droplet Meniscus Lens Sweep */}
-                    {!reduced && photoState.seq > 0 && (
+                    {/* Directional Liquid-Lens Meniscus Shimmer Wave */}
+                    {!motionOff && photoState.seq > 0 && (
                       <motion.div
                         key={`wave-${photoState.seq}`}
                         aria-hidden="true"
@@ -619,31 +739,60 @@ export function StudioProjects({
                         }}
                         animate={{
                           x: photoState.dir > 0 ? '135%' : '-135%',
-                          opacity: [0, 0.92, 0.72, 0],
+                          opacity: [0, 0.9, 0.68, 0],
                         }}
-                        transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-                        className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[44%] -skew-x-12 rounded-full backdrop-blur-[6px]"
+                        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                        className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[44%] -skew-x-12 rounded-full backdrop-blur-sm"
                         style={{
                           background:
-                            'linear-gradient(90deg, transparent 0%, rgba(186,230,253,0.24) 28%, rgba(255,255,255,0.68) 50%, rgba(56,189,248,0.22) 72%, transparent 100%)',
+                            'linear-gradient(90deg, transparent 0%, rgba(186,230,253,0.22) 28%, rgba(255,255,255,0.62) 50%, rgba(56,189,248,0.20) 72%, transparent 100%)',
                         }}
                       />
                     )}
                   </div>
 
-                  {/* Unobstructed Spec & Zoom Footer Bar */}
-                  <div className="mt-2.5 flex w-full items-center justify-between gap-3 px-1.5 py-0.5">
-                    <span className="truncate font-mono text-xs font-medium tracking-wide text-[var(--ink-muted)] tabular-nums">
+                  {/* Unobstructed Spec, 5-Dot Liquid Droplet Pagination & Tactile Zoom Footer Bar */}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1.5 py-0.5">
+                    <span className="w-full truncate font-mono text-xs font-medium tracking-wide text-[var(--ink-muted)] tabular-nums sm:w-auto sm:min-w-0 sm:flex-1">
                       {media.specTag ?? media.shortLabel[lang]}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openGallery(gallery, photoIndex)}
-                      className="btn-liquid-glass inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition active:scale-95"
-                    >
-                      <Maximize2 size={13} strokeWidth={1.7} />
-                      {UI_COPY.inspectZoom[lang]}
-                    </button>
+
+                    <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
+                      <div
+                        role="group"
+                        aria-label={
+                          lang === 'vi' ? 'Chỉ báo trang ảnh Shcare' : 'Shcare photo pagination'
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1.5"
+                      >
+                        {gallery.map((item, idx) => {
+                          const isCurrent = idx === photoIndex
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              aria-pressed={isCurrent}
+                              aria-label={`${idx + 1} / ${gallery.length}: ${item.shortLabel[lang]}`}
+                              onClick={() => selectPhotoByIndex(idx)}
+                              className={`h-2 rounded-full transition-all duration-300 ease-[var(--ease-liquid)] active:scale-90 ${
+                                isCurrent
+                                  ? 'w-6 bg-[var(--accent-primary)] shadow-[0_0_10px_var(--wave-glow)]'
+                                  : 'w-2 bg-[var(--ink-muted)]/35 hover:bg-[var(--ink-muted)]/70'
+                              }`}
+                            />
+                          )
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openGallery(gallery, photoIndex)}
+                        className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition duration-200 hover:-translate-y-0.5 active:scale-95"
+                      >
+                        <Maximize2 size={13} strokeWidth={1.7} />
+                        {UI_COPY.inspectZoom[lang]}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </LiquidGlassCard>
@@ -762,14 +911,14 @@ export function StudioProjects({
               {secondaryProjects.map((project, idx) => (
                 <motion.div
                   key={project.id}
-                  layout
-                  initial={reduced ? false : { opacity: 0, scale: 0.96, y: 14 }}
+                  layout={!motionOff}
+                  initial={motionOff ? false : { opacity: 0, scale: 0.96, y: 14 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, scale: 0.95, y: 8 }}
+                  exit={motionOff ? undefined : { opacity: 0, scale: 0.95, y: 8 }}
                   transition={{
                     layout: { type: 'spring', stiffness: 260, damping: 26 },
                     duration: 0.34,
-                    delay: reduced ? 0 : idx * 0.05,
+                    delay: motionOff ? 0 : idx * 0.05,
                   }}
                   className={`min-w-0 ${
                     secondaryProjects.length === 1
@@ -882,7 +1031,10 @@ export function StudioInternship({
                 </h3>
                 <ul className="space-y-3">
                   {fieldFaults.cases.map((item) => (
-                    <li key={item.site.en} className="flex gap-2.5 text-sm leading-relaxed sm:text-[15px]">
+                    <li
+                      key={item.site.en}
+                      className="flex gap-2.5 text-sm leading-relaxed sm:text-[15px]"
+                    >
                       <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
                       <p className={soft}>
                         <strong className="font-semibold text-[var(--ink-primary)]">
@@ -929,7 +1081,9 @@ export function StudioInternship({
                         } ${isSchematic ? 'schematic-paper p-2' : 'bg-[#09101b]'}`}
                       >
                         <div
-                          className={`h-full w-full overflow-hidden ${isSchematic ? 'rounded-lg' : ''}`}
+                          className={`h-full w-full overflow-hidden ${
+                            isSchematic ? 'rounded-lg' : ''
+                          }`}
                         >
                           <HardwareImage
                             src={item.src}
@@ -982,6 +1136,7 @@ const skillIcons = {
 
 export function StudioSkills({ lang }: LanguageProps) {
   const [filter, setFilter] = useState<string>('all')
+  const motionOff = useMotionOff()
 
   return (
     <section id="skills" tabIndex={-1} className={chapter}>
@@ -1018,14 +1173,14 @@ export function StudioSkills({ lang }: LanguageProps) {
                 return (
                   <motion.div
                     key={category.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                    layout={!motionOff}
+                    initial={motionOff ? false : { opacity: 0, scale: 0.96, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 6 }}
+                    exit={motionOff ? undefined : { opacity: 0, scale: 0.95, y: 6 }}
                     transition={{
                       layout: { type: 'spring', stiffness: 260, damping: 26 },
                       duration: 0.3,
-                      delay: idx * 0.04,
+                      delay: motionOff ? 0 : idx * 0.04,
                     }}
                     className={filter === 'all' ? '' : 'md:col-span-2'}
                   >
@@ -1115,11 +1270,11 @@ export function StudioSkills({ lang }: LanguageProps) {
 }
 
 /* ==========================================================================
-   6. CLOSING CONTACT CONSOLE & DUAL HARVARD ATS CV CARDS
+   6. CLOSING CONTACT CONSOLE & DUAL BILINGUAL PDF CV CARDS
    ========================================================================== */
 export function StudioContact(props: ContactProps) {
   const { lang, copied } = props
-  const reduced = useReducedMotion()
+  const motionOff = useMotionOff()
 
   return (
     <section id="contact" tabIndex={-1} className={chapter}>
@@ -1155,18 +1310,24 @@ export function StudioContact(props: ContactProps) {
                           type="button"
                           className="btn-liquid-glass inline-flex min-h-11 min-w-0 items-center justify-start gap-2.5 rounded-full px-3.5 py-2 text-left text-sm font-semibold text-[var(--ink-primary)] transition hover:-translate-y-0.5 active:scale-[0.97] sm:px-4"
                           onClick={() => copyValue(props, key)}
-                          aria-label={`${(key === 'email' ? UI_COPY.copyEmail : UI_COPY.copyPhone)[lang]}: ${value}`}
+                          aria-label={`${
+                            (key === 'email' ? UI_COPY.copyEmail : UI_COPY.copyPhone)[lang]
+                          }: ${value}`}
                         >
-                          <Icon size={15} strokeWidth={1.7} className="shrink-0 text-[var(--ink-muted)]" />
+                          <Icon
+                            size={15}
+                            strokeWidth={1.7}
+                            className="shrink-0 text-[var(--accent-text)]"
+                          />
                           <span className="min-w-0 font-mono text-[10.5px] sm:text-[13px] [overflow-wrap:anywhere]">
                             {copied === key ? UI_COPY.copied[lang] : value}
                           </span>
                           <AnimatePresence mode="wait" initial={false}>
                             <motion.span
                               key={copied === key ? 'checked' : 'copy'}
-                              initial={reduced ? false : { scale: 0.65, opacity: 0 }}
+                              initial={motionOff ? false : { scale: 0.65, opacity: 0 }}
                               animate={{ scale: 1, opacity: 1 }}
-                              exit={reduced ? undefined : { scale: 0.65, opacity: 0 }}
+                              exit={motionOff ? undefined : { scale: 0.65, opacity: 0 }}
                               transition={{ duration: 0.16 }}
                               className="inline-flex shrink-0"
                             >
@@ -1177,7 +1338,11 @@ export function StudioContact(props: ContactProps) {
                                   className="text-[var(--telemetry-emerald)]"
                                 />
                               ) : (
-                                <Copy size={14} strokeWidth={1.65} className="text-[var(--ink-muted)]" />
+                                <Copy
+                                  size={14}
+                                  strokeWidth={1.65}
+                                  className="text-[var(--ink-muted)]"
+                                />
                               )}
                             </motion.span>
                           </AnimatePresence>
@@ -1207,7 +1372,7 @@ export function StudioContact(props: ContactProps) {
                 </div>
               </div>
 
-              {/* Dual Tactile Liquid Glass Harvard ATS CV Preview Cards */}
+              {/* Dual Tactile Liquid Glass Bilingual PDF CV Preview Cards */}
               <div className="grid min-w-0 grid-cols-1 items-stretch gap-3.5 min-[440px]:grid-cols-2 sm:gap-4 lg:col-span-5">
                 {(['vi', 'en'] as const).map((language) => (
                   <CvLink
@@ -1216,7 +1381,7 @@ export function StudioContact(props: ContactProps) {
                     lang={lang}
                     className="liquid-glass-recessed flex h-full min-w-0 flex-col justify-between gap-4 rounded-[24px] p-4 transition duration-250 ease-[var(--ease-quint)] hover:-translate-y-1 hover:border-[var(--border-hover)] active:scale-[0.98]"
                   >
-                    {/* Crisp Miniature White Harvard ATS Paper Preview */}
+                    {/* Crisp Miniature White PDF Paper Preview */}
                     <div
                       aria-hidden="true"
                       className="mx-auto flex aspect-[0.76] w-full max-w-[132px] flex-col rounded-xl bg-white p-3 text-[#0f172a] shadow-[0_12px_28px_-10px_rgba(15,23,42,0.38)]"
@@ -1237,12 +1402,12 @@ export function StudioContact(props: ContactProps) {
                       ))}
                     </div>
 
-                    <div className="w-full space-y-2">
-                      <span className="inline-block rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-tight whitespace-nowrap text-[var(--accent-text)] uppercase">
+                    <div className="w-full min-w-0 space-y-2">
+                      <span className="inline-block max-w-full truncate rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-tight text-[var(--accent-text)] uppercase">
                         {PROFILE.cv[language].badge}
                       </span>
                       <div className="flex min-h-[2.5rem] items-center justify-between gap-2">
-                        <span className="text-[13px] font-bold leading-snug text-[var(--ink-primary)] sm:text-sm">
+                        <span className="text-[13px] leading-snug font-bold text-[var(--ink-primary)] sm:text-sm">
                           {PROFILE.cv[language].fullLabel}
                         </span>
                         <span className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-primary)] transition group-hover:scale-105">
@@ -1266,19 +1431,59 @@ export function StudioContact(props: ContactProps) {
 }
 
 export function StudioFooter({ lang }: LanguageProps) {
+  const motionOff = useMotionOff()
+
+  const toggleMotion = () => {
+    if (document.documentElement.getAttribute('data-motion') === 'off') {
+      document.documentElement.removeAttribute('data-motion')
+    } else {
+      document.documentElement.setAttribute('data-motion', 'off')
+    }
+  }
+
   return (
     <footer className="border-t border-[var(--border-subtle)]">
       <div
         className={`${shell} flex flex-wrap items-center justify-between gap-3 py-6 text-xs sm:text-sm ${soft}`}
       >
-        <p className="font-mono">
-          © {new Date().getFullYear()} {PROFILE.name[lang]} · {PROFILE.location[lang]} ·{' '}
+        <p className="font-mono tabular-nums">
+          {new Date().getFullYear()} · {PROFILE.name[lang]} · {PROFILE.location[lang]} ·{' '}
           {PROFILE.domain}
         </p>
-        <a href="#profile" className={secondaryPill}>
-          {UI_COPY.backToTop[lang]}
-          <ArrowUp size={15} strokeWidth={1.7} />
-        </a>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            aria-pressed={!motionOff}
+            onClick={toggleMotion}
+            className="btn-liquid-glass inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95] sm:text-sm"
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2 shrink-0 rounded-full transition-colors ${
+                motionOff
+                  ? 'bg-[var(--ink-muted)]/45'
+                  : 'bg-[var(--telemetry-emerald)] shadow-[0_0_8px_var(--telemetry-emerald)]'
+              }`}
+            />
+            {lang === 'vi'
+              ? motionOff
+                ? 'Chuyển động: Tắt'
+                : 'Chuyển động: Bật'
+              : motionOff
+                ? 'Motion: Off'
+                : 'Motion: On'}
+          </button>
+
+          <a
+            href="#profile"
+            onClick={(e) => smoothScrollToSection(e, 'profile')}
+            className={secondaryPill}
+          >
+            {UI_COPY.backToTop[lang]}
+            <ArrowUp size={15} strokeWidth={1.7} />
+          </a>
+        </div>
       </div>
     </footer>
   )

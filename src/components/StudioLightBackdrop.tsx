@@ -1,14 +1,21 @@
-import { useEffect } from 'react'
-import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react'
+
+function readMotionOff(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-motion') === 'off'
+  )
+}
 
 /**
  * Living Sculpted Liquid-Glass Silk & Caustic Light Backdrop
- * Responds fluidly to both scroll parallax AND subtle mouse movement,
- * projecting bright sapphire/crystal-silver sculpted light crests directly behind
- * the transparent glass panels so refraction is unmistakably clear and alive.
+ * Responds fluidly to both scroll parallax and subtle mouse movement,
+ * projecting sapphire/crystal-silver sculpted light waves behind
+ * the transparent optical glass panels so refraction stays clear and alive.
  */
 export default function StudioLightBackdrop() {
-  const reduced = useReducedMotion()
+  const [motionOff, setMotionOff] = useState<boolean>(readMotionOff)
   const { scrollYProgress } = useScroll()
 
   const pointerX = useMotionValue(0)
@@ -17,7 +24,25 @@ export default function StudioLightBackdrop() {
   const smoothY = useSpring(pointerY, { stiffness: 45, damping: 24, mass: 1.2 })
 
   useEffect(() => {
-    if (reduced) return
+    const syncMotion = () => {
+      const off = readMotionOff()
+      setMotionOff(off)
+      if (off) {
+        pointerX.set(0)
+        pointerY.set(0)
+      }
+    }
+    syncMotion()
+    const observer = new MutationObserver(syncMotion)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    })
+    return () => observer.disconnect()
+  }, [pointerX, pointerY])
+
+  useEffect(() => {
+    if (motionOff) return
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       const nx = (e.clientX / window.innerWidth - 0.5) * 46
@@ -27,7 +52,7 @@ export default function StudioLightBackdrop() {
     }
     window.addEventListener('pointermove', onMove, { passive: true })
     return () => window.removeEventListener('pointermove', onMove)
-  }, [pointerX, pointerY, reduced])
+  }, [pointerX, pointerY, motionOff])
 
   const parallaxA = useTransform(scrollYProgress, [0, 1], [0, -170])
   const parallaxB = useTransform(scrollYProgress, [0, 1], [0, 150])
@@ -42,47 +67,47 @@ export default function StudioLightBackdrop() {
     >
       {/* Living Ambient Caustic Orbs */}
       <motion.div
-        style={reduced ? undefined : { x: smoothX, y: parallaxA }}
-        className="animate-ribbon-a absolute -top-[14%] -right-[8%] h-[64vh] w-[68vw] rounded-full opacity-95 blur-[84px] dark:opacity-100"
+        style={motionOff ? undefined : { x: smoothX, y: parallaxA }}
+        className="animate-ribbon-a absolute -top-[14%] -right-[8%] h-[64vh] w-[68vw] rounded-full opacity-90 blur-[88px] dark:opacity-95"
       >
         <div
           className="h-full w-full rounded-full"
           style={{
             background:
-              'radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.42) 0%, rgba(37, 99, 235, 0.26) 44%, transparent 72%)',
+              'radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.36) 0%, rgba(37, 99, 235, 0.22) 44%, transparent 72%)',
           }}
         />
       </motion.div>
 
       <motion.div
-        style={reduced ? undefined : { x: inverseX, y: parallaxB }}
-        className="animate-ribbon-b absolute top-[28%] -left-[12%] h-[60vh] w-[64vw] rounded-full opacity-90 blur-[88px] dark:opacity-100"
+        style={motionOff ? undefined : { x: inverseX, y: parallaxB }}
+        className="animate-ribbon-b absolute top-[28%] -left-[12%] h-[60vh] w-[64vw] rounded-full opacity-85 blur-[92px] dark:opacity-95"
       >
         <div
           className="h-full w-full rounded-full"
           style={{
             background:
-              'radial-gradient(ellipse at 50% 50%, rgba(125, 211, 252, 0.36) 0%, rgba(29, 78, 216, 0.24) 48%, transparent 74%)',
+              'radial-gradient(ellipse at 50% 50%, rgba(125, 211, 252, 0.30) 0%, rgba(29, 78, 216, 0.20) 48%, transparent 74%)',
           }}
         />
       </motion.div>
 
       <motion.div
-        style={reduced ? undefined : { x: smoothX, y: inverseY }}
-        className="animate-ribbon-a absolute -bottom-[14%] right-[4%] h-[60vh] w-[64vw] rounded-full opacity-95 blur-[88px] dark:opacity-100"
+        style={motionOff ? undefined : { x: smoothX, y: inverseY }}
+        className="animate-ribbon-a absolute -bottom-[14%] right-[4%] h-[60vh] w-[64vw] rounded-full opacity-90 blur-[92px] dark:opacity-95"
       >
         <div
           className="h-full w-full rounded-full"
           style={{
             background:
-              'radial-gradient(ellipse at 50% 50%, rgba(186, 230, 253, 0.34) 0%, rgba(30, 64, 175, 0.24) 48%, transparent 74%)',
+              'radial-gradient(ellipse at 50% 50%, rgba(186, 230, 253, 0.28) 0%, rgba(30, 64, 175, 0.20) 48%, transparent 74%)',
           }}
         />
       </motion.div>
 
-      {/* Sculpted Glossy Optical Ribbons — Dark Mode */}
+      {/* Sculpted Optical Ribbons — Dark Mode */}
       <motion.svg
-        style={reduced ? undefined : { x: smoothX, y: parallaxA, rotate: rotateRibbon }}
+        style={motionOff ? undefined : { x: smoothX, y: parallaxA, rotate: rotateRibbon }}
         viewBox="0 0 1600 1000"
         preserveAspectRatio="xMidYMid slice"
         className="hidden h-[120%] w-[108%] -translate-x-[4%] opacity-100 dark:block"
@@ -90,31 +115,31 @@ export default function StudioLightBackdrop() {
         <defs>
           <linearGradient id="dark-ribbon-1" x1="0%" y1="15%" x2="100%" y2="85%">
             <stop offset="0%" stopColor="#1e3a8a" stopOpacity="0.12" />
-            <stop offset="28%" stopColor="#2563eb" stopOpacity="0.54" />
-            <stop offset="56%" stopColor="#bae6fd" stopOpacity="0.58" />
-            <stop offset="78%" stopColor="#38bdf8" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#030712" stopOpacity="0" />
+            <stop offset="28%" stopColor="#2563eb" stopOpacity="0.48" />
+            <stop offset="56%" stopColor="#bae6fd" stopOpacity="0.46" />
+            <stop offset="78%" stopColor="#38bdf8" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#040812" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="dark-ribbon-2" x1="100%" y1="10%" x2="0%" y2="95%">
             <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.12" />
-            <stop offset="38%" stopColor="#e0f2fe" stopOpacity="0.44" />
-            <stop offset="68%" stopColor="#1d4ed8" stopOpacity="0.46" />
-            <stop offset="100%" stopColor="#030712" stopOpacity="0" />
+            <stop offset="38%" stopColor="#e0f2fe" stopOpacity="0.36" />
+            <stop offset="68%" stopColor="#1d4ed8" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#040812" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="dark-ribbon-3" x1="0%" y1="50%" x2="100%" y2="50%">
             <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0" />
-            <stop offset="45%" stopColor="#e0f2fe" stopOpacity="0.32" />
-            <stop offset="75%" stopColor="#3b82f6" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#030712" stopOpacity="0" />
+            <stop offset="45%" stopColor="#e0f2fe" stopOpacity="0.26" />
+            <stop offset="75%" stopColor="#3b82f6" stopOpacity="0.24" />
+            <stop offset="100%" stopColor="#040812" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="dark-spec-edge" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="40%" stopColor="#ffffff" stopOpacity="0.95" />
-            <stop offset="68%" stopColor="#7dd3fc" stopOpacity="0.68" />
+            <stop offset="40%" stopColor="#ffffff" stopOpacity="0.72" />
+            <stop offset="68%" stopColor="#7dd3fc" stopOpacity="0.56" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           <filter id="dark-silk-blur" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="9" />
+            <feGaussianBlur stdDeviation="10" />
           </filter>
           <filter id="dark-edge-blur" x="-10%" y="-10%" width="120%" height="120%">
             <feGaussianBlur stdDeviation="1.8" />
@@ -131,7 +156,7 @@ export default function StudioLightBackdrop() {
             d="M-120 770 C 270 644, 570 296, 960 348 C 1270 390, 1455 222, 1740 86"
             fill="none"
             stroke="url(#dark-spec-edge)"
-            strokeWidth="3.2"
+            strokeWidth="2.6"
             filter="url(#dark-edge-blur)"
           />
         </g>
@@ -146,8 +171,8 @@ export default function StudioLightBackdrop() {
             d="M-140 236 C 200 402, 530 688, 940 645 C 1255 612, 1455 472, 1740 546"
             fill="none"
             stroke="url(#dark-spec-edge)"
-            strokeWidth="2.8"
-            opacity="0.9"
+            strokeWidth="2.2"
+            opacity="0.82"
             filter="url(#dark-edge-blur)"
           />
         </g>
@@ -161,35 +186,35 @@ export default function StudioLightBackdrop() {
         </g>
       </motion.svg>
 
-      {/* Sculpted Crystal Dew Ribbons — Light Mode */}
+      {/* Sculpted Frosted Pearl Ribbons — Light Mode */}
       <motion.svg
-        style={reduced ? undefined : { x: smoothX, y: parallaxA, rotate: rotateRibbon }}
+        style={motionOff ? undefined : { x: smoothX, y: parallaxA, rotate: rotateRibbon }}
         viewBox="0 0 1600 1000"
         preserveAspectRatio="xMidYMid slice"
         className="block h-[120%] w-[108%] -translate-x-[4%] opacity-100 dark:hidden"
       >
         <defs>
           <linearGradient id="light-ribbon-1" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.28" />
-            <stop offset="32%" stopColor="#60a5fa" stopOpacity="0.54" />
-            <stop offset="56%" stopColor="#ffffff" stopOpacity="0.96" />
-            <stop offset="80%" stopColor="#94a3b8" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#e5eef9" stopOpacity="0" />
+            <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.26" />
+            <stop offset="32%" stopColor="#60a5fa" stopOpacity="0.46" />
+            <stop offset="56%" stopColor="#ffffff" stopOpacity="0.88" />
+            <stop offset="80%" stopColor="#94a3b8" stopOpacity="0.30" />
+            <stop offset="100%" stopColor="#eef3fa" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="light-ribbon-2" x1="100%" y1="10%" x2="0%" y2="95%">
-            <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.34" />
-            <stop offset="42%" stopColor="#ffffff" stopOpacity="0.94" />
-            <stop offset="70%" stopColor="#60a5fa" stopOpacity="0.48" />
-            <stop offset="100%" stopColor="#e5eef9" stopOpacity="0" />
+            <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.30" />
+            <stop offset="42%" stopColor="#ffffff" stopOpacity="0.86" />
+            <stop offset="70%" stopColor="#60a5fa" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#eef3fa" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="light-spec-edge" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#3b82f6" stopOpacity="0" />
-            <stop offset="44%" stopColor="#ffffff" stopOpacity="1" />
-            <stop offset="72%" stopColor="#2563eb" stopOpacity="0.52" />
+            <stop offset="44%" stopColor="#ffffff" stopOpacity="0.92" />
+            <stop offset="72%" stopColor="#2563eb" stopOpacity="0.44" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
           </linearGradient>
           <filter id="light-silk-blur" x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation="9" />
+            <feGaussianBlur stdDeviation="10" />
           </filter>
           <filter id="light-edge-blur" x="-10%" y="-10%" width="120%" height="120%">
             <feGaussianBlur stdDeviation="1.8" />
@@ -206,7 +231,7 @@ export default function StudioLightBackdrop() {
             d="M-120 770 C 270 644, 570 296, 960 348 C 1270 390, 1455 222, 1740 86"
             fill="none"
             stroke="url(#light-spec-edge)"
-            strokeWidth="4"
+            strokeWidth="3.2"
             filter="url(#light-edge-blur)"
           />
         </g>
@@ -221,8 +246,8 @@ export default function StudioLightBackdrop() {
             d="M-140 236 C 200 402, 530 688, 940 645 C 1255 612, 1455 472, 1740 546"
             fill="none"
             stroke="url(#light-spec-edge)"
-            strokeWidth="3.4"
-            opacity="0.95"
+            strokeWidth="2.8"
+            opacity="0.88"
             filter="url(#light-edge-blur)"
           />
         </g>

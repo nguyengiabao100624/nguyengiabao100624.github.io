@@ -2,9 +2,10 @@ import { useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ExternalLink, Maximize2, X } from 'lucide-react'
 import { UI_COPY, type GalleryItem, type Lang, type ProjectItem } from '@/data/portfolioData'
+import useDialogFocus from '@/hooks/useDialogFocus'
 import { GitHubIcon } from './BrandIcons'
 import HardwareImage from './HardwareImage'
-import useDialogFocus from '@/hooks/useDialogFocus'
+import { isMotionDisabled } from './LiquidDropletTrack'
 
 interface CaseStudyModalProps {
   project: ProjectItem | null
@@ -20,6 +21,7 @@ export default function CaseStudyModal({
   onOpenLightbox,
 }: CaseStudyModalProps) {
   const dialog = useRef<HTMLDivElement>(null)
+  const motionOff = isMotionDisabled()
   useDialogFocus(dialog, Boolean(project), onClose)
 
   return (
@@ -29,10 +31,10 @@ export default function CaseStudyModal({
           ref={dialog}
           tabIndex={-1}
           data-testid="case-study-modal"
-          initial={{ opacity: 0 }}
+          initial={motionOff ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: motionOff ? 0.01 : 0.24, ease: [0.16, 1, 0.3, 1] }}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-[#060a11]/78 p-4 backdrop-blur-2xl sm:p-6"
           role="dialog"
           aria-modal="true"
@@ -42,15 +44,15 @@ export default function CaseStudyModal({
           }}
         >
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            initial={motionOff ? false : { opacity: 0, y: 22, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+            exit={motionOff ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.975 }}
+            transition={{ type: 'spring', stiffness: 350, damping: 30, mass: 0.92 }}
             className="liquid-glass-elevated relative flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px]"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-px"
+              className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-55"
               style={{ background: 'var(--glass-top-gleam)' }}
             />
 
@@ -67,7 +69,7 @@ export default function CaseStudyModal({
                 type="button"
                 onClick={onClose}
                 data-dialog-close
-                className="btn-liquid-glass inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--ink-primary)] transition active:scale-[0.96]"
+                className="btn-liquid-glass inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.94]"
                 aria-label={UI_COPY.closeModal[lang]}
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
@@ -107,7 +109,7 @@ export default function CaseStudyModal({
                         onClick={() =>
                           onOpenLightbox(project.caseStudy.modalDiagrams ?? [], idx)
                         }
-                        className="liquid-glass-recessed group overflow-hidden rounded-2xl p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--border-hover)]"
+                        className="liquid-glass-recessed group cursor-pointer overflow-hidden rounded-2xl p-2 text-left transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:border-[var(--border-hover)] active:translate-y-0 active:scale-[0.985]"
                       >
                         <div className="schematic-paper relative aspect-[16/10] overflow-hidden rounded-xl p-2">
                           <HardwareImage
@@ -120,11 +122,11 @@ export default function CaseStudyModal({
                             variant="schematic"
                             lightPaperBackdrop
                           />
-                          <span className="photo-chip-glass absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full transition group-hover:scale-105">
+                          <span className="photo-chip-glass absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5 group-hover:scale-105">
                             <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                           </span>
                         </div>
-                        <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)]">
+                        <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors group-hover:text-[var(--ink-primary)]">
                           {diagram.shortLabel[lang]}
                         </p>
                       </button>
@@ -176,7 +178,7 @@ export default function CaseStudyModal({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn-liquid-glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--ink-primary)] transition hover:-translate-y-0.5 active:scale-[0.97]"
+                    className="btn-liquid-glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]"
                   >
                     {link.kind === 'demo' ? (
                       <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />

@@ -3,12 +3,12 @@ import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
 } from 'motion/react'
 import { ArrowDownToLine, ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react'
 import { NAV_SECTIONS, PROFILE, UI_COPY, type Lang, type TechBadge } from '@/data/portfolioData'
 import type { Theme } from '@/hooks/useTheme'
+import { LiquidDropletTrack, isMotionDisabled } from './LiquidDropletTrack'
 
 export const shell = 'mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10'
 export const chapter = 'relative py-[clamp(4.25rem,6.5vw,6.75rem)]'
@@ -17,18 +17,95 @@ export const heading =
 export const prose =
   'text-pretty text-[clamp(0.95rem,0.92rem+0.18vw,1.03rem)] leading-[var(--body-leading)] text-[var(--ink-secondary)]'
 export const pill =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95]'
+  'group inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]'
 export const primaryPill = `${pill} btn-crystal`
 export const secondaryPill = `${pill} btn-liquid-glass`
 export const glassPill = secondaryPill
 export const iconButton =
-  'btn-liquid-glass grid size-10 shrink-0 place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.93] sm:size-11'
+  'btn-liquid-glass grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] sm:size-11'
 
 export const SPRING_TAB = {
   type: 'spring' as const,
-  stiffness: 270,
-  damping: 22,
-  mass: 0.88,
+  stiffness: 260,
+  damping: 23,
+  mass: 0.9,
+}
+
+let activeScrollRaf: number | null = null
+let activeScrollCleanup: (() => void) | null = null
+
+function cancelActiveSmoothScroll() {
+  if (activeScrollRaf !== null) {
+    window.cancelAnimationFrame(activeScrollRaf)
+    activeScrollRaf = null
+  }
+  if (activeScrollCleanup !== null) {
+    activeScrollCleanup()
+    activeScrollCleanup = null
+  }
+}
+
+/**
+ * Custom 60fps cubic-out smooth scroll (`1 - Math.pow(1 - t, 3)`) that runs
+ * reliably on Windows 11 regardless of OS `prefers-reduced-motion`, respecting
+ * only explicit `data-motion="off"`.
+ */
+export function smoothScrollToY(targetY: number, durationMs = 560): void {
+  if (typeof window === 'undefined') return
+  cancelActiveSmoothScroll()
+
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  const clampedTargetY = Math.max(0, Math.min(targetY, maxScroll))
+
+  if (isMotionDisabled()) {
+    window.scrollTo({ top: clampedTargetY, behavior: 'instant' })
+    return
+  }
+
+  const startY = window.scrollY
+  const delta = clampedTargetY - startY
+  if (Math.abs(delta) < 1) {
+    window.scrollTo({ top: clampedTargetY, behavior: 'instant' })
+    return
+  }
+
+  const startTime = performance.now()
+  const abortOnManualInput = () => {
+    cancelActiveSmoothScroll()
+  }
+
+  window.addEventListener('wheel', abortOnManualInput, { passive: true })
+  window.addEventListener('touchstart', abortOnManualInput, { passive: true })
+  activeScrollCleanup = () => {
+    window.removeEventListener('wheel', abortOnManualInput)
+    window.removeEventListener('touchstart', abortOnManualInput)
+  }
+
+  const step = (now: number) => {
+    const t = Math.min(1, Math.max(0, (now - startTime) / durationMs))
+    const eased = 1 - Math.pow(1 - t, 3)
+    window.scrollTo({ top: startY + delta * eased, behavior: 'instant' })
+    if (t < 1) {
+      activeScrollRaf = window.requestAnimationFrame(step)
+    } else {
+      cancelActiveSmoothScroll()
+    }
+  }
+
+  activeScrollRaf = window.requestAnimationFrame(step)
+}
+
+export function smoothScrollToElement(
+  sectionId: string,
+  offset = 82,
+  durationMs = 560,
+): boolean {
+  if (typeof document === 'undefined') return false
+  const target = document.getElementById(sectionId)
+  if (!target) return false
+  const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset)
+  smoothScrollToY(y, durationMs)
+  return true
 }
 
 export function Beacon({ pulse = false }: { pulse?: boolean }) {
@@ -72,60 +149,34 @@ export function Orb({ download = false }: { download?: boolean }) {
       aria-hidden="true"
       className={`shrink-0 transition-transform duration-250 ease-[var(--ease-liquid)] ${
         download
-          ? 'group-hover:translate-y-0.5'
-          : 'group-hover:translate-x-0.5 group-hover:-translate-y-0.5'
+          ? 'group-hover:translate-y-0.5 group-hover:scale-105'
+          : 'group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:scale-105'
       }`}
     />
   )
 }
 
 /**
- * True Convex Liquid-Glass Water Droplet Pill:
- * Glides across tabs/nav items with elastic surface-tension stretch,
- * glossy top meniscus catchlight, and internal caustic light sweep.
+ * Legacy compatibility export preserved for external consumers;
+ * primary segmented tracks and header nav use `LiquidDropletTrack` directly.
  */
 export function ActivePill({ id, pulseKey }: { id: string; pulseKey?: string }) {
-  const reduced = useReducedMotion()
+  const motionOff = isMotionDisabled()
   return (
     <motion.span
       aria-hidden="true"
-      layoutId={reduced ? undefined : id}
+      layoutId={motionOff ? undefined : id}
       transition={SPRING_TAB}
-      style={{
-        background: 'var(--droplet-bg)',
-        borderColor: 'var(--droplet-border)',
-        boxShadow: 'var(--droplet-shadow)',
-      }}
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-full border backdrop-blur-md"
+      className="liquid-droplet-thumb pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-full"
     >
-      {/* Elastic Surface-Tension Stretch, Specular Meniscus & Concentric Water Ripple */}
       <motion.span
         key={pulseKey ?? 'static'}
-        initial={reduced ? false : { scaleX: 1.22, scaleY: 0.84, opacity: 0.92 }}
-        animate={reduced ? undefined : { scaleX: [1.22, 0.95, 1.02, 1], scaleY: [0.84, 1.05, 0.99, 1], opacity: 1 }}
-        transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
+        initial={motionOff ? false : { scaleX: 1.12, scaleY: 0.92, opacity: 0.94 }}
+        animate={motionOff ? undefined : { scaleX: 1, scaleY: 1, opacity: 1 }}
+        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
         className="absolute inset-0 block rounded-full"
       >
-        <span
-          className="absolute inset-x-2 top-[1px] block h-[1.5px] rounded-full"
-          style={{ background: 'var(--droplet-glint)' }}
-        />
-        {!reduced && (
-          <>
-            <motion.span
-              initial={{ x: '-120%', opacity: 0 }}
-              animate={{ x: '170%', opacity: [0, 0.9, 0] }}
-              transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-y-0 left-0 block w-1/2 -skew-x-18 bg-gradient-to-r from-transparent via-white/70 to-transparent"
-            />
-            <motion.span
-              initial={{ scale: 0.55, opacity: 0.7 }}
-              animate={{ scale: 1.35, opacity: 0 }}
-              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-0 block rounded-full border border-white/65"
-            />
-          </>
-        )}
+        <span className="pointer-events-none absolute inset-x-2.5 top-[1px] block h-px rounded-full bg-gradient-to-r from-transparent via-white/70 to-transparent" />
       </motion.span>
     </motion.span>
   )
@@ -146,30 +197,43 @@ export function Segments<T extends string>({
   onChange: (value: T) => void
   compact?: boolean
 }) {
+  const watchKey = items.map((item) => `${item.id}:${item.label}`).join('|')
   return (
-    <div
+    <LiquidDropletTrack
+      id={id}
+      activeId={value}
+      watchKey={watchKey}
       role="group"
       aria-label={label}
       style={{ background: 'var(--segment-bg)' }}
-      className={`inline-flex min-w-0 flex-wrap items-center gap-0.5 rounded-full border border-[var(--border-subtle)] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.18)] backdrop-blur-xl ${
+      className={`inline-flex min-w-0 flex-wrap items-center gap-0.5 rounded-[22px] border border-[var(--border-subtle)] p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.14)] backdrop-blur-xl ${
         compact ? '' : 'max-w-full'
       }`}
     >
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={value === item.id}
-          onClick={() => onChange(item.id)}
-          className={`relative isolate inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 active:scale-[0.95] ${
-            compact ? 'min-h-8 px-2.5 text-xs' : 'min-h-9 px-3 text-xs sm:px-3.5 sm:text-[13px]'
-          } text-[var(--ink-muted)] hover:text-[var(--ink-primary)] aria-pressed:text-[var(--ink-primary)]`}
-        >
-          {value === item.id && <ActivePill id={id} pulseKey={value} />}
-          {item.label}
-        </button>
-      ))}
-    </div>
+      {items.map((item) => {
+        const selected = value === item.id
+        return (
+          <button
+            key={item.id}
+            type="button"
+            data-droplet-item={item.id}
+            aria-pressed={selected}
+            onClick={() => onChange(item.id)}
+            className={`relative z-10 inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] ${
+              compact
+                ? 'min-h-8 px-3 text-xs'
+                : 'min-h-9 px-3 text-xs sm:px-3.5 sm:text-[13px]'
+            } ${
+              selected
+                ? 'text-[var(--ink-primary)]'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            {item.label}
+          </button>
+        )
+      })}
+    </LiquidDropletTrack>
   )
 }
 
@@ -179,7 +243,7 @@ export function Tags({ items, lang }: { items: TechBadge[]; lang: Lang }) {
       {items.map((item) => (
         <li
           key={item.name}
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-md transition duration-200 hover:-translate-y-0.5 sm:text-[13px] ${
+          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-md transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.96] sm:text-[13px] ${
             item.isBasic
               ? 'border-dashed border-[var(--dashed-border)] bg-[var(--accent-soft)] text-[var(--ink-primary)]'
               : 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--ink-primary)]'
@@ -283,7 +347,7 @@ export function StudioHeader({
   const lockTimerRef = useRef<number | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLAnchorElement>(null)
-  const reduced = useReducedMotion()
+  const motionOff = isMotionDisabled()
   const { scrollY, scrollYProgress } = useScroll()
   useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 24))
 
@@ -331,21 +395,21 @@ export function StudioHeader({
     if (!target) return
     event.preventDefault()
 
-    // Immediately pull the water droplet across the capsule to the clicked tab
+    // Lock target for 700ms so the physical water droplet glides directly to the clicked tab
     setLockedTarget(sectionId)
     setHover(null)
     if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current)
     lockTimerRef.current = window.setTimeout(() => {
       lockTimerRef.current = null
       setLockedTarget(null)
-    }, 850)
+    }, 700)
 
-    const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 82)
-    window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
+    smoothScrollToElement(sectionId, 82, 560)
     window.history.replaceState(null, '', `#${sectionId}`)
   }
 
-  const currentPillTarget = hover ?? lockedTarget ?? active
+  const currentPillTarget = lockedTarget ?? hover ?? active
+  const navWatchKey = NAV_SECTIONS.map((item) => `${item.id}:${item.label[lang]}`).join('|')
 
   return (
     <header className="fixed top-4 left-1/2 z-50 w-[min(calc(100%-24px),1280px)] -translate-x-1/2">
@@ -356,25 +420,20 @@ export function StudioHeader({
         {UI_COPY.skipToContent[lang]}
       </a>
 
-      {/* Detached Full-Pill Crystal Liquid Glass Navigation Capsule */}
+      {/* Detached Full-Pill Refined Apple visionOS Optical Glass Navigation Capsule */}
       <div className="liquid-header relative flex h-[60px] items-center justify-between gap-2 overflow-hidden rounded-full px-3 sm:px-4">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 top-0 h-[1.5px]"
+          className="pointer-events-none absolute inset-x-8 top-0 h-px opacity-55"
           style={{ background: 'var(--glass-top-gleam)' }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 h-7 w-[44%] -translate-x-1/2 opacity-80 blur-[6px]"
-          style={{ background: 'var(--glass-top-hotspot)' }}
         />
 
         <a
           href="#profile"
           onClick={(e) => handleNavClick(e, 'profile')}
-          className="flex min-h-10 min-w-0 items-center gap-2.5 whitespace-nowrap"
+          className="group flex min-h-10 min-w-0 items-center gap-2.5 whitespace-nowrap transition-transform duration-200 ease-[var(--ease-liquid)] active:scale-[0.98]"
         >
-          <span className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full font-mono text-xs font-bold tracking-tight text-[var(--ink-primary)]">
+          <span className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full font-mono text-xs font-bold tracking-tight text-[var(--ink-primary)] transition-transform duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5">
             GB
           </span>
           <span className="truncate text-sm font-semibold tracking-tight text-[var(--ink-primary)] sm:text-[15px]">
@@ -386,29 +445,37 @@ export function StudioHeader({
           </span>
         </a>
 
-        <nav
+        <LiquidDropletTrack
+          as="nav"
+          id="navbar-droplet"
+          activeId={currentPillTarget}
+          watchKey={navWatchKey}
           aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Main navigation'}
           onMouseLeave={() => setHover(null)}
           className="hidden items-center gap-1 lg:flex"
         >
           {NAV_SECTIONS.map((item) => {
             const isSelected = (lockedTarget ?? active) === item.id
-            const showDroplet = currentPillTarget === item.id
+            const isTargeted = currentPillTarget === item.id
             return (
               <a
                 key={item.id}
                 href={`#${item.id}`}
+                data-droplet-item={item.id}
                 aria-current={isSelected ? 'location' : undefined}
                 onMouseEnter={() => setHover(item.id)}
                 onClick={(e) => handleNavClick(e, item.id)}
-                className="relative isolate inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-[var(--ink-secondary)] transition-colors duration-200 hover:text-[var(--ink-primary)] active:scale-[0.95] aria-[current=location]:font-semibold aria-[current=location]:text-[var(--ink-primary)]"
+                className={`relative z-10 inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] aria-[current=location]:font-semibold aria-[current=location]:text-[var(--ink-primary)] ${
+                  isTargeted
+                    ? 'text-[var(--ink-primary)]'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
               >
-                {showDroplet && <ActivePill id="navbar-droplet" pulseKey={currentPillTarget} />}
                 {item.label[lang]}
               </a>
             )
           })}
-        </nav>
+        </LiquidDropletTrack>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Segments
@@ -425,13 +492,13 @@ export function StudioHeader({
           <button
             type="button"
             data-testid="theme-toggle"
-            className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.92] sm:size-10"
+            className="btn-liquid-glass grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.93] sm:size-10"
             onClick={toggleTheme}
             aria-label={(theme === 'dark' ? UI_COPY.toggleThemeLight : UI_COPY.toggleThemeDark)[lang]}
           >
             <motion.span
               key={theme}
-              initial={reduced ? false : { rotate: -48, scale: 0.72, opacity: 0.3 }}
+              initial={motionOff ? false : { rotate: -48, scale: 0.72, opacity: 0.3 }}
               animate={{ rotate: 0, scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 320, damping: 20 }}
             >
@@ -445,7 +512,7 @@ export function StudioHeader({
           <button
             ref={trigger}
             type="button"
-            className="btn-liquid-glass grid size-9 shrink-0 place-items-center rounded-full text-[var(--ink-primary)] transition active:scale-[0.93] lg:hidden"
+            className="btn-liquid-glass grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.93] lg:hidden"
             aria-expanded={open}
             aria-controls="studio-menu"
             aria-label={lang === 'vi' ? 'Menu điều hướng' : 'Navigation menu'}
@@ -453,7 +520,7 @@ export function StudioHeader({
           >
             <motion.span
               key={String(open)}
-              initial={reduced ? false : { rotate: -28, scale: 0.85 }}
+              initial={motionOff ? false : { rotate: -28, scale: 0.85 }}
               animate={{ rotate: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             >
@@ -465,7 +532,7 @@ export function StudioHeader({
               key={lang}
               language={lang}
               lang={lang}
-              className="btn-crystal inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95]"
+              className="btn-crystal inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96]"
             >
               {PROFILE.cv[lang].navLabel}
               <Orb download />
@@ -491,9 +558,9 @@ export function StudioHeader({
           <motion.nav
             id="studio-menu"
             aria-label={lang === 'vi' ? 'Điều hướng di động' : 'Mobile navigation'}
-            initial={reduced ? false : { opacity: 0, y: -12, scale: 0.96 }}
+            initial={motionOff ? false : { opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.97 }}
+            exit={motionOff ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
             className="liquid-header mt-2.5 max-h-[calc(100dvh-96px)] overflow-auto rounded-[26px] p-3 lg:hidden"
           >
@@ -501,16 +568,16 @@ export function StudioHeader({
               {NAV_SECTIONS.map((item, index) => (
                 <motion.a
                   ref={index === 0 ? first : undefined}
-                  initial={reduced ? false : { opacity: 0, x: -8 }}
+                  initial={motionOff ? false : { opacity: 0, x: -8 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: reduced ? 0 : index * 0.04, duration: 0.24 }}
+                  transition={{ delay: motionOff ? 0 : index * 0.04, duration: 0.24 }}
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={(e) => {
                     handleNavClick(e, item.id)
                     setOpen(false)
                   }}
-                  className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-semibold whitespace-nowrap text-[var(--ink-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] aria-[current=location]:bg-[var(--accent-soft)] aria-[current=location]:text-[var(--ink-primary)]"
+                  className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-semibold whitespace-nowrap text-[var(--ink-secondary)] transition duration-200 ease-[var(--ease-liquid)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] active:scale-[0.98] aria-[current=location]:bg-[var(--accent-soft)] aria-[current=location]:text-[var(--ink-primary)]"
                   aria-current={(lockedTarget ?? active) === item.id ? 'location' : undefined}
                 >
                   {item.label[lang]}

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { motion, useInView } from 'motion/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import type { Lang } from '@/data/portfolioData'
 import LiquidGlassCard from './LiquidGlassCard'
@@ -8,6 +7,18 @@ import { Beacon, Segments } from './StudioControls'
 function readCssToken(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return value || fallback
+}
+
+function isMotionDisabled(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-motion') === 'off'
+  )
+}
+
+function circularCycleDistance(a: number, b: number): number {
+  const diff = Math.abs(a - b)
+  return Math.min(diff, 1 - diff)
 }
 
 /* ==========================================================================
@@ -29,9 +40,15 @@ function samplePcg(t: number, noiseAmount: number): number {
 
 export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<'filtered' | 'raw'>('filtered')
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const s1PillRef = useRef<HTMLSpanElement | null>(null)
+  const s2PillRef = useRef<HTMLSpanElement | null>(null)
+  const s1DotRef = useRef<HTMLSpanElement | null>(null)
+  const s2DotRef = useRef<HTMLSpanElement | null>(null)
   const targetNoiseRef = useRef(0)
   const currentNoiseRef = useRef(0)
+  const phaseRef = useRef(0)
 
   useEffect(() => {
     targetNoiseRef.current = mode === 'raw' ? 1 : 0
@@ -39,36 +56,57 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const container = containerRef.current
+    if (!canvas || !container) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     let rafId = 0
-    let phase = 0
+    let isVisible = true
     let lastTime = performance.now()
 
-    const draw = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05)
+    const applyBeatIndicators = (s1Level: number, s2Level: number) => {
+      if (s1PillRef.current && s1DotRef.current) {
+        s1PillRef.current.style.transform = `scale(${(1 + s1Level * 0.075).toFixed(3)})`
+        s1DotRef.current.style.opacity = (0.35 + s1Level * 0.65).toFixed(3)
+        s1DotRef.current.style.transform = `scale(${(0.88 + s1Level * 0.42).toFixed(3)})`
+      }
+      if (s2PillRef.current && s2DotRef.current) {
+        s2PillRef.current.style.transform = `scale(${(1 + s2Level * 0.075).toFixed(3)})`
+        s2DotRef.current.style.opacity = (0.35 + s2Level * 0.65).toFixed(3)
+        s2DotRef.current.style.transform = `scale(${(0.88 + s2Level * 0.42).toFixed(3)})`
+      }
+    }
+
+    const renderFrame = (now: number, advance: boolean) => {
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
       lastTime = now
 
-      currentNoiseRef.current +=
-        (targetNoiseRef.current - currentNoiseRef.current) * Math.min(1, dt * 8)
-      if (!reduced) {
-        phase += dt * 0.65
+      if (advance) {
+        currentNoiseRef.current +=
+          (targetNoiseRef.current - currentNoiseRef.current) * Math.min(1, dt * 8.5)
+        phaseRef.current += dt * 0.72
+      } else {
+        currentNoiseRef.current = targetNoiseRef.current
       }
+
+      const phase = phaseRef.current
+      const noise = currentNoiseRef.current
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const width = canvas.clientWidth || 360
-      const height = canvas.clientHeight || 116
-      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      const height = canvas.clientHeight || 112
+      if (
+        canvas.width !== Math.round(width * dpr) ||
+        canvas.height !== Math.round(height * dpr)
+      ) {
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
       }
 
-      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.09)')
+      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
       const waveStroke = readCssToken('--wave-stroke', '#60a5fa')
-      const waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.38)')
+      const waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.42)')
       const waveRaw = readCssToken('--wave-raw', '#94a3b8')
 
       ctx.save()
@@ -90,112 +128,243 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       }
       ctx.stroke()
 
-      const isMostlyFiltered = currentNoiseRef.current < 0.45
+      const isMostlyFiltered = noise < 0.48
       const strokeColor = isMostlyFiltered ? waveStroke : waveRaw
-      const glowColor = isMostlyFiltered ? waveGlow : 'rgba(148, 163, 184, 0.22)'
-      const cyclesVisible = 2.5
+      const glowColor = isMostlyFiltered ? waveGlow : 'rgba(148, 163, 184, 0.24)'
+      const cyclesVisible = 2.45
       const amp = height * 0.39
+      const scanMaxX = Math.max(24, width - 8)
 
+      // Subtle Raw Under-Trace Ghost during DSP crossfade for visual depth
+      if (noise > 0.03 && noise < 0.97) {
+        ctx.save()
+        ctx.globalAlpha = 0.25 * (1 - Math.abs(noise - 0.5) * 1.4)
+        ctx.beginPath()
+        for (let x = 0; x <= scanMaxX; x += 2) {
+          const t = (x / scanMaxX) * cyclesVisible + phase
+          const y = midY - samplePcg(t, 1) * amp
+          if (x === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = waveRaw
+        ctx.lineWidth = 1.2
+        ctx.stroke()
+        ctx.restore()
+      }
+
+      // Main Waveform Path + Soft Outer Glow
       ctx.beginPath()
-      for (let x = 0; x <= width; x += 1.5) {
-        const t = (x / width) * cyclesVisible + phase
-        const y = midY - samplePcg(t, currentNoiseRef.current) * amp
+      for (let x = 0; x <= scanMaxX; x += 1.5) {
+        const t = (x / scanMaxX) * cyclesVisible + phase
+        const y = midY - samplePcg(t, noise) * amp
         if (x === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       }
       ctx.strokeStyle = glowColor
       ctx.lineWidth = 5.5
       ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
       ctx.stroke()
 
       ctx.strokeStyle = strokeColor
-      ctx.lineWidth = 2.0
+      ctx.lineWidth = 2.05
       ctx.stroke()
 
-      const headT = cyclesVisible + phase
-      const headY = midY - samplePcg(headT, currentNoiseRef.current) * amp
+      // Soft Luminous Comet Trail Leading Into Trace Head Orb
+      const trailStart = Math.max(0, scanMaxX - 52)
+      const trailGrad = ctx.createLinearGradient(trailStart, 0, scanMaxX, 0)
+      trailGrad.addColorStop(0, 'rgba(255, 255, 255, 0)')
+      trailGrad.addColorStop(1, 'rgba(255, 255, 255, 0.68)')
       ctx.beginPath()
-      ctx.arc(width - 4, headY, 3.2, 0, Math.PI * 2)
+      for (let x = trailStart; x <= scanMaxX; x += 1.5) {
+        const t = (x / scanMaxX) * cyclesVisible + phase
+        const y = midY - samplePcg(t, noise) * amp
+        if (x === trailStart) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.strokeStyle = trailGrad
+      ctx.lineWidth = 2.35
+      ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
+      ctx.stroke()
+
+      // Glowing Trace Head Orb
+      const headT = cyclesVisible + phase
+      const headY = midY - samplePcg(headT, noise) * amp
+
+      ctx.save()
+      ctx.globalAlpha = 0.28
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 7.6, 0, Math.PI * 2)
+      ctx.fillStyle = strokeColor
+      ctx.fill()
+      ctx.restore()
+
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 3.4, 0, Math.PI * 2)
       ctx.fillStyle = strokeColor
       ctx.fill()
 
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 1.35, 0, Math.PI * 2)
+      ctx.fillStyle = '#ffffff'
+      ctx.fill()
+
       ctx.restore()
-      if (!reduced) {
-        rafId = window.requestAnimationFrame(draw)
+
+      // Live S1 / S2 Beat Envelope Pulse at Scan Head
+      const headCycle = ((headT % 1) + 1) % 1
+      const s1Pulse = advance
+        ? Math.exp(-Math.pow(circularCycleDistance(headCycle, 0.18) / 0.06, 2))
+        : 0.25
+      const s2Pulse = advance
+        ? Math.exp(-Math.pow(circularCycleDistance(headCycle, 0.46) / 0.05, 2))
+        : 0.25
+      applyBeatIndicators(s1Pulse, s2Pulse)
+    }
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
       }
     }
 
-    // Re-render once on theme toggle when reduced-motion is enabled
-    const observer = new MutationObserver(() => {
-      if (reduced) draw(performance.now())
+    const tick = (now: number) => {
+      rafId = 0
+      if (!isVisible) return
+      if (isMotionDisabled()) {
+        renderFrame(now, false)
+        return
+      }
+      renderFrame(now, true)
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    const startLoopIfEligible = () => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        renderFrame(performance.now(), false)
+        return
+      }
+      if (isVisible && !rafId) {
+        lastTime = performance.now()
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+
+    // Immediate crisp initial paint
+    renderFrame(performance.now(), false)
+    startLoopIfEligible()
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        isVisible = entry.isIntersecting
+        if (isVisible) startLoopIfEligible()
+        else stopLoop()
+      },
+      { threshold: 0.05 },
+    )
+    io.observe(container)
+
+    const mo = new MutationObserver(() => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        renderFrame(performance.now(), false)
+      } else if (isVisible) {
+        renderFrame(performance.now(), false)
+        startLoopIfEligible()
+      }
     })
-    observer.observe(document.documentElement, {
+    mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme'],
+      attributeFilter: ['data-theme', 'data-motion'],
     })
 
-    if (reduced) {
-      currentNoiseRef.current = targetNoiseRef.current
-      draw(performance.now())
-    } else {
-      rafId = window.requestAnimationFrame(draw)
-    }
     return () => {
-      observer.disconnect()
-      if (rafId) window.cancelAnimationFrame(rafId)
+      io.disconnect()
+      mo.disconnect()
+      stopLoop()
     }
-  }, [mode])
+  }, [])
 
   return (
-    <LiquidGlassCard className="rounded-[24px] p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
-          <Beacon pulse />
-          <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
-            PCG · 16 kHz I2S
-          </span>
+    <div ref={containerRef}>
+      <LiquidGlassCard className="rounded-[24px] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <Beacon pulse />
+            <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
+              PCG · 16 kHz I2S
+            </span>
+          </div>
+
+          <Segments
+            id="shcare-pcg-pill"
+            label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
+            items={[
+              { id: 'raw', label: lang === 'vi' ? 'Tín hiệu thô' : 'Raw' },
+              { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered (DSP)' },
+            ]}
+            value={mode}
+            onChange={setMode}
+            compact
+          />
         </div>
 
-        <Segments
-          id="shcare-pcg-pill"
-          label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
-          items={[
-            { id: 'raw', label: lang === 'vi' ? 'Tín hiệu thô' : 'Raw' },
-            { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered (DSP)' },
-          ]}
-          value={mode}
-          onChange={setMode}
-          compact
-        />
-      </div>
+        <div className="mt-3.5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
+          <canvas
+            ref={canvasRef}
+            className="block h-[112px] w-full"
+            role="img"
+            aria-label={
+              mode === 'filtered'
+                ? lang === 'vi'
+                  ? 'Minh họa PCG 16 kHz đã lọc DSP với đỉnh âm S1 và S2'
+                  : 'Illustrative 16 kHz DSP-filtered PCG waveform highlighting S1 and S2'
+                : lang === 'vi'
+                  ? 'Minh họa tín hiệu PCG thô 16 kHz trước khi lọc nhiễu'
+                  : 'Illustrative 16 kHz raw I2S PCG signal before bandpass denoising'
+            }
+          />
+        </div>
 
-      <div className="mt-3.5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2">
-        <canvas
-          ref={canvasRef}
-          className="block h-[112px] w-full"
-          role="img"
-          aria-label={
-            mode === 'filtered'
-              ? lang === 'vi'
-                ? 'Minh họa PCG 16 kHz đã lọc DSP với đỉnh âm S1 và S2'
-                : 'Illustrative 16 kHz DSP-filtered PCG waveform highlighting S1 and S2'
-              : lang === 'vi'
-                ? 'Minh họa tín hiệu PCG thô 16 kHz trước khi lọc nhiễu'
-                : 'Illustrative 16 kHz raw I2S PCG signal before bandpass denoising'
-          }
-        />
-      </div>
-
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
-        <span>
-          {mode === 'filtered' ? 'S1 / S2 · ' : ''}
-          {lang === 'vi' ? 'Dạng sóng minh họa lọc DSP' : 'Illustrative DSP waveform'}
-        </span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--accent-text)]">
-          {mode === 'filtered' ? 'Bandpass ON' : 'RAW I2S'}
-        </span>
-      </div>
-    </LiquidGlassCard>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+          <div className="flex items-center gap-1.5">
+            <span
+              ref={s1PillRef}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--accent-text)] tabular-nums will-change-transform"
+            >
+              <span
+                ref={s1DotRef}
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-[var(--accent-primary)]"
+              />
+              S1
+            </span>
+            <span
+              ref={s2PillRef}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--telemetry-emerald-border)] bg-[var(--telemetry-emerald-soft)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--telemetry-emerald)] tabular-nums will-change-transform"
+            >
+              <span
+                ref={s2DotRef}
+                aria-hidden="true"
+                className="size-1.5 rounded-full bg-[var(--telemetry-emerald)]"
+              />
+              S2
+            </span>
+            <span className="ml-1">
+              {lang === 'vi' ? 'Dạng sóng minh họa lọc DSP' : 'Illustrative DSP waveform'}
+            </span>
+          </div>
+          <span className="font-mono font-semibold tabular-nums text-[var(--accent-text)]">
+            {mode === 'filtered' ? 'Bandpass ON' : 'RAW I2S'}
+          </span>
+        </div>
+      </LiquidGlassCard>
+    </div>
   )
 }
 
@@ -216,39 +385,54 @@ function samplePpg(t: number, fallAlert: boolean): number {
 
 export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
   const [fallAlert, setFallAlert] = useState(false)
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const fallAlertRef = useRef(false)
+  const phaseRef = useRef(0)
+
+  useEffect(() => {
+    fallAlertRef.current = fallAlert
+  }, [fallAlert])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    const container = containerRef.current
+    if (!canvas || !container) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     let rafId = 0
-    let phase = 0
+    let isVisible = true
     let lastTime = performance.now()
 
-    const draw = (now: number) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05)
+    const renderFrame = (now: number, advance: boolean) => {
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
       lastTime = now
-      if (!reduced) phase += dt * 0.85
+      if (advance) {
+        phaseRef.current += dt * 0.85
+      }
+
+      const phase = phaseRef.current
+      const isAlert = fallAlertRef.current
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const width = canvas.clientWidth || 260
-      const height = canvas.clientHeight || 112
-      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      const height = canvas.clientHeight || 108
+      if (
+        canvas.width !== Math.round(width * dpr) ||
+        canvas.height !== Math.round(height * dpr)
+      ) {
         canvas.width = Math.round(width * dpr)
         canvas.height = Math.round(height * dpr)
       }
 
-      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.09)')
-      const color = fallAlert
+      const gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
+      const color = isAlert
         ? readCssToken('--wave-alert', '#f59e0b')
         : readCssToken('--wave-stroke', '#60a5fa')
-      const glow = fallAlert
-        ? readCssToken('--wave-alert-glow', 'rgba(245, 158, 11, 0.30)')
-        : readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.32)')
+      const glow = isAlert
+        ? readCssToken('--wave-alert-glow', 'rgba(245, 158, 11, 0.36)')
+        : readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.36)')
 
       ctx.save()
       ctx.scale(dpr, dpr)
@@ -271,40 +455,110 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
       const midY = height * 0.56
       const cycles = 3.1
       const amp = height * 0.39
+      const scanMaxX = Math.max(20, width - 7)
 
       ctx.beginPath()
-      for (let x = 0; x <= width; x += 1.5) {
-        const y = midY - samplePpg((x / width) * cycles + phase, fallAlert) * amp
+      for (let x = 0; x <= scanMaxX; x += 1.5) {
+        const y = midY - samplePpg((x / scanMaxX) * cycles + phase, isAlert) * amp
         if (x === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       }
       ctx.strokeStyle = glow
       ctx.lineWidth = 5
       ctx.lineJoin = 'round'
+      ctx.lineCap = 'round'
       ctx.stroke()
 
       ctx.strokeStyle = color
-      ctx.lineWidth = 1.9
+      ctx.lineWidth = 1.95
       ctx.stroke()
 
+      // Live Trace Head Orb
+      const headY = midY - samplePpg(cycles + phase, isAlert) * amp
+      ctx.save()
+      ctx.globalAlpha = 0.28
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 6.5, 0, Math.PI * 2)
+      ctx.fillStyle = color
+      ctx.fill()
       ctx.restore()
-      if (!reduced) rafId = window.requestAnimationFrame(draw)
+
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 3.0, 0, Math.PI * 2)
+      ctx.fillStyle = color
+      ctx.fill()
+
+      ctx.beginPath()
+      ctx.arc(scanMaxX, headY, 1.2, 0, Math.PI * 2)
+      ctx.fillStyle = '#ffffff'
+      ctx.fill()
+
+      ctx.restore()
     }
 
-    const observer = new MutationObserver(() => {
-      if (reduced) draw(performance.now())
-    })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    })
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    }
 
-    if (reduced) draw(performance.now())
-    else rafId = window.requestAnimationFrame(draw)
+    const tick = (now: number) => {
+      rafId = 0
+      if (!isVisible) return
+      if (isMotionDisabled()) {
+        renderFrame(now, false)
+        return
+      }
+      renderFrame(now, true)
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    const startLoopIfEligible = () => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        renderFrame(performance.now(), false)
+        return
+      }
+      if (isVisible && !rafId) {
+        lastTime = performance.now()
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+
+    renderFrame(performance.now(), false)
+    startLoopIfEligible()
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        isVisible = entry.isIntersecting
+        if (isVisible) startLoopIfEligible()
+        else stopLoop()
+      },
+      { threshold: 0.05 },
+    )
+    io.observe(container)
+
+    const mo = new MutationObserver(() => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        renderFrame(performance.now(), false)
+      } else if (isVisible) {
+        renderFrame(performance.now(), false)
+        startLoopIfEligible()
+      }
+    })
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-motion'],
+    })
 
     return () => {
-      observer.disconnect()
-      if (rafId) window.cancelAnimationFrame(rafId)
+      io.disconnect()
+      mo.disconnect()
+      stopLoop()
     }
   }, [fallAlert])
 
@@ -325,7 +579,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
   ]
 
   return (
-    <div className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
+    <div ref={containerRef} className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <span
@@ -349,10 +603,11 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 
         <button
           type="button"
+          aria-pressed={fallAlert}
           onClick={() => setFallAlert((prev) => !prev)}
-          className={`min-h-8 rounded-full border px-3.5 py-1 text-xs font-semibold transition active:scale-[0.97] ${
+          className={`min-h-8 rounded-full border px-3.5 py-1 text-xs font-semibold transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95] ${
             fallAlert
-              ? 'border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-300'
+              ? 'border-amber-500/60 bg-amber-500/18 text-amber-800 shadow-[0_4px_14px_-3px_rgba(245,158,11,0.35)] dark:text-amber-200'
               : 'btn-liquid-glass text-[var(--ink-primary)]'
           }`}
         >
@@ -379,7 +634,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
                 key={sensor.name}
                 className={`flex flex-col justify-center rounded-xl border px-2.5 py-2 font-mono transition duration-250 ${
                   isAlertSensor
-                    ? 'animate-pulse border-amber-500/70 bg-amber-500/20 text-amber-700 shadow-[0_0_20px_-4px_rgba(245,158,11,0.55)] dark:text-amber-200'
+                    ? 'animate-pulse border-amber-500/75 bg-amber-500/20 text-amber-800 shadow-[0_0_20px_-4px_rgba(245,158,11,0.55)] dark:text-amber-200'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--ink-primary)]'
                 }`}
               >
@@ -387,7 +642,7 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
                 <p
                   className={`mt-0.5 text-[11px] leading-snug ${
                     isAlertSensor
-                      ? 'text-amber-700/90 dark:text-amber-200/90'
+                      ? 'text-amber-800/90 dark:text-amber-200/90'
                       : 'text-[var(--ink-muted)]'
                   }`}
                 >
@@ -403,10 +658,27 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
 }
 
 /* ==========================================================================
-   3. AI Maze Solver 5x5 Recursive-Backtracker Maze + Real BFS Shortest-Path
+   3. AI Maze Solver 5x5 Continuous 60fps Multi-Phase Simulation
+      Phase 1 (0.00s - 0.85s): BFS Frontier Wave
+      Phase 2 (0.85s - 2.75s): Smooth Lerp Robot Glide + Progressive Path
+      Phase 3 (2.75s - 3.65s): Emerald Goal Completion Ring + Auto Next-Gen Maze
    ========================================================================== */
 type Cell = [number, number]
 type WallSegment = readonly [number, number, number, number]
+
+interface BfsCell {
+  col: number
+  row: number
+  dist: number
+}
+
+interface MazeLayout {
+  walls: WallSegment[]
+  path: Cell[]
+  bfsCells: BfsCell[]
+  maxDist: number
+  wallSignature: string
+}
 
 const INITIAL_MAZE_WALLS: readonly WallSegment[] = [
   [1, 0, 1, 2],
@@ -416,6 +688,10 @@ const INITIAL_MAZE_WALLS: readonly WallSegment[] = [
   [4, 1, 4, 3],
   [2, 4, 4, 4],
 ]
+
+const PHASE_BFS_END = 0.85
+const PHASE_GLIDE_END = 2.75
+const CYCLE_TOTAL = 3.65
 
 function isStepBlocked(
   x: number,
@@ -435,15 +711,18 @@ function findMazePath(walls: readonly WallSegment[]): Cell[] | null {
   const queue: Cell[][] = [[[0, 0]]]
   const visited = new Set(['0,0'])
   while (queue.length > 0) {
-    const path = queue.shift()!
-    const [x, y] = path[path.length - 1]
+    const path = queue.shift()
+    if (!path) break
+    const lastCell = path[path.length - 1]
+    if (!lastCell) continue
+    const [x, y] = lastCell
     if (x === 4 && y === 4) return path
     for (const [nx, ny] of [
       [x + 1, y],
       [x, y + 1],
       [x - 1, y],
       [x, y - 1],
-    ]) {
+    ] as const) {
       if (nx < 0 || ny < 0 || nx > 4 || ny > 4) continue
       const key = `${nx},${ny}`
       if (visited.has(key) || isStepBlocked(x, y, nx, ny, walls)) continue
@@ -454,19 +733,48 @@ function findMazePath(walls: readonly WallSegment[]): Cell[] | null {
   return null
 }
 
-function generateSolvableMaze(seedIndex: number): { walls: WallSegment[]; path: Cell[] } {
-  if (seedIndex === 0) {
-    return {
-      walls: [...INITIAL_MAZE_WALLS],
-      path: findMazePath(INITIAL_MAZE_WALLS) ?? [[0, 0]],
+function computeBfsLayers(walls: readonly WallSegment[]): {
+  bfsCells: BfsCell[]
+  maxDist: number
+} {
+  const distGrid = Array.from({ length: 5 }, () => Array<number>(5).fill(-1))
+  distGrid[0][0] = 0
+  const queue: Cell[] = [[0, 0]]
+  let maxDist = 0
+
+  while (queue.length > 0) {
+    const current = queue.shift()
+    if (!current) break
+    const [x, y] = current
+    const nextDist = distGrid[y][x] + 1
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x, y + 1],
+      [x - 1, y],
+      [x, y - 1],
+    ] as const) {
+      if (nx < 0 || ny < 0 || nx > 4 || ny > 4) continue
+      if (distGrid[ny][nx] !== -1 || isStepBlocked(x, y, nx, ny, walls)) continue
+      distGrid[ny][nx] = nextDist
+      if (nextDist > maxDist) maxDist = nextDist
+      queue.push([nx, ny])
     }
   }
 
-  // Recursive-backtracker 5x5 perfect maze generator for authentic varied replay every click
+  const bfsCells: BfsCell[] = []
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      bfsCells.push({ col, row, dist: distGrid[row][col] })
+    }
+  }
+  return { bfsCells, maxDist: Math.max(1, maxDist) }
+}
+
+function carveRandom5x5Walls(): WallSegment[] {
   const N = 5
-  const visited = Array.from({ length: N }, () => Array(N).fill(false))
-  const vWalls = Array.from({ length: N }, () => Array(N - 1).fill(true)) // vertical walls between x and x+1
-  const hWalls = Array.from({ length: N - 1 }, () => Array(N).fill(true)) // horizontal walls between y and y+1
+  const visited = Array.from({ length: N }, () => Array<boolean>(N).fill(false))
+  const vWalls = Array.from({ length: N }, () => Array<boolean>(N - 1).fill(true))
+  const hWalls = Array.from({ length: N - 1 }, () => Array<boolean>(N).fill(true))
 
   const carve = (x: number, y: number) => {
     visited[y][x] = true
@@ -501,59 +809,330 @@ function generateSolvableMaze(seedIndex: number): { walls: WallSegment[]; path: 
       if (hWalls[y][x]) walls.push([x, y + 1, x + 1, y + 1])
     }
   }
+  return walls
+}
 
-  return {
-    walls,
-    path: findMazePath(walls) ?? [[0, 0]],
+function buildMazeLayout(seedIndex: number, prevSignature?: string): MazeLayout {
+  let walls: WallSegment[] =
+    seedIndex === 0 ? [...INITIAL_MAZE_WALLS] : carveRandom5x5Walls()
+  let wallSignature = walls.map((w) => w.join(',')).join('|')
+
+  if (seedIndex > 0 && prevSignature) {
+    let attempts = 0
+    while (wallSignature === prevSignature && attempts < 4) {
+      walls = carveRandom5x5Walls()
+      wallSignature = walls.map((w) => w.join(',')).join('|')
+      attempts += 1
+    }
   }
+
+  const path = findMazePath(walls) ?? [
+    [0, 0],
+    [4, 4],
+  ]
+  const { bfsCells, maxDist } = computeBfsLayers(walls)
+
+  return { walls, path, bfsCells, maxDist, wallSignature }
 }
 
 export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const inView = useInView(containerRef, { once: true, amount: 0.35 })
-  const [stepIndex, setStepIndex] = useState(1)
+  const prevSigRef = useRef<string>('')
   const [runId, setRunId] = useState(0)
+  const [spinCount, setSpinCount] = useState(0)
 
-  const { walls, path } = useMemo(() => generateSolvableMaze(runId), [runId])
+  const maze = useMemo(() => {
+    const next = buildMazeLayout(runId, prevSigRef.current)
+    prevSigRef.current = next.wallSignature
+    return next
+  }, [runId])
+
+  const pathCellSet = useMemo(
+    () => new Set(maze.path.map(([c, r]) => `${c},${r}`)),
+    [maze.path],
+  )
+
+  const rectRefs = useRef<(SVGRectElement | null)[]>([])
+  const glowPathRef = useRef<SVGPathElement | null>(null)
+  const strokePathRef = useRef<SVGPathElement | null>(null)
+  const robotHaloRef = useRef<SVGCircleElement | null>(null)
+  const robotCoreRef = useRef<SVGCircleElement | null>(null)
+  const goalRingRef = useRef<SVGCircleElement | null>(null)
+  const phaseTimeRef = useRef(0)
+
+  const handleReplay = useCallback(() => {
+    phaseTimeRef.current = 0
+    setSpinCount((c) => c + 1)
+    setRunId((n) => n + 1)
+  }, [])
 
   useEffect(() => {
-    if (!inView && runId === 0) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setStepIndex(path.length)
-      return
-    }
-    setStepIndex(1)
-    const interval = window.setInterval(() => {
-      setStepIndex((prev) => {
-        if (prev >= path.length) {
-          window.clearInterval(interval)
-          return prev
-        }
-        return prev + 1
-      })
-    }, 115)
-    return () => window.clearInterval(interval)
-  }, [runId, inView, path.length])
+    const container = containerRef.current
+    if (!container) return
 
-  const visibleCells = path.slice(0, stepIndex)
-  const pathD = visibleCells
-    .map(([col, row], i) => `${i === 0 ? 'M' : 'L'} ${col * 28 + 14} ${row * 28 + 14}`)
-    .join(' ')
-  const head = visibleCells[visibleCells.length - 1] ?? [0, 0]
+    phaseTimeRef.current = 0
+    let rafId = 0
+    let isVisible = true
+    let lastTime = performance.now()
+    let advancingGen = false
+
+    const applySceneAtTime = (t: number) => {
+      const { path, bfsCells, maxDist } = maze
+      const totalSegs = Math.max(1, path.length - 1)
+      const startCell = path[0] ?? [0, 0]
+      const endCell = path[path.length - 1] ?? [4, 4]
+      const startX = startCell[0] * 28 + 14
+      const startY = startCell[1] * 28 + 14
+      const endX = endCell[0] * 28 + 14
+      const endY = endCell[1] * 28 + 14
+
+      // 1. Update 25 BFS Frontier Wave Squares
+      for (let i = 0; i < bfsCells.length; i++) {
+        const rect = rectRefs.current[i]
+        const cell = bfsCells[i]
+        if (!rect || !cell) continue
+
+        if (cell.dist < 0) {
+          rect.setAttribute('opacity', '0')
+          continue
+        }
+
+        let opacity = 0
+        let scale = 1
+
+        if (t < PHASE_BFS_END) {
+          const p1 = t / PHASE_BFS_END
+          const waveFront = p1 * (maxDist + 1.6)
+          const delta = waveFront - cell.dist
+          if (delta > 0) {
+            const reach = Math.min(1, delta / 1.35)
+            const crest = Math.exp(-Math.pow((delta - 0.85) / 1.15, 2))
+            opacity = reach * (0.1 + 0.26 * crest)
+            scale = 0.6 + 0.4 * reach
+          } else {
+            opacity = 0
+            scale = 0.6
+          }
+        } else if (t < PHASE_GLIDE_END) {
+          const onShortest = pathCellSet.has(`${cell.col},${cell.row}`)
+          opacity = onShortest ? 0.14 : 0.065
+          scale = 1
+        } else {
+          const p3 = Math.min(1, (t - PHASE_GLIDE_END) / (CYCLE_TOTAL - PHASE_GLIDE_END))
+          const onShortest = pathCellSet.has(`${cell.col},${cell.row}`)
+          opacity = (onShortest ? 0.14 : 0.065) * (1 - p3)
+          scale = 1
+        }
+
+        rect.setAttribute('opacity', opacity.toFixed(3))
+        if (scale < 0.999) {
+          const cx = cell.col * 28 + 14
+          const cy = cell.row * 28 + 14
+          rect.setAttribute(
+            'transform',
+            `translate(${cx} ${cy}) scale(${scale.toFixed(3)}) translate(${-cx} ${-cy})`,
+          )
+        } else {
+          rect.removeAttribute('transform')
+        }
+      }
+
+      // 2. Compute Continuous 60fps Interpolated Robot Position & Progressive Shortest-Path Line
+      let robotX = startX
+      let robotY = startY
+      let pathD = ''
+      let pathOpacity = 0
+      let haloR = 7.6 + Math.sin(t * 9) * 0.9
+      let haloOpacity = 0.36
+
+      if (t < PHASE_BFS_END) {
+        robotX = startX
+        robotY = startY
+        pathD = `M ${startX} ${startY}`
+        pathOpacity = 0
+        haloR = 7.2 + Math.sin(t * 10) * 1.1
+        haloOpacity = 0.42
+      } else if (t < PHASE_GLIDE_END) {
+        const rawU = Math.min(
+          1,
+          Math.max(0, (t - PHASE_BFS_END) / (PHASE_GLIDE_END - PHASE_BFS_END)),
+        )
+        const smoothU = rawU * rawU * (3 - 2 * rawU)
+        const u = 0.32 * rawU + 0.68 * smoothU
+
+        const exactPos = u * totalSegs
+        const segIdx = Math.min(totalSegs - 1, Math.floor(exactPos))
+        const segFrac = exactPos - segIdx
+        const cellA = path[segIdx] ?? startCell
+        const cellB = path[Math.min(path.length - 1, segIdx + 1)] ?? cellA
+
+        const ax = cellA[0] * 28 + 14
+        const ay = cellA[1] * 28 + 14
+        const bx = cellB[0] * 28 + 14
+        const by = cellB[1] * 28 + 14
+
+        // True sub-pixel 60fps linear interpolation between cell centers
+        robotX = ax + (bx - ax) * segFrac
+        robotY = ay + (by - ay) * segFrac
+
+        const parts = [`M ${startX} ${startY}`]
+        for (let k = 1; k <= segIdx; k++) {
+          const wp = path[k]
+          if (wp) parts.push(`L ${wp[0] * 28 + 14} ${wp[1] * 28 + 14}`)
+        }
+        parts.push(`L ${robotX.toFixed(2)} ${robotY.toFixed(2)}`)
+        pathD = parts.join(' ')
+        pathOpacity = 1
+        haloR = 8.1 + Math.sin(t * 11) * 0.85
+        haloOpacity = 0.5
+      } else {
+        const p3 = Math.min(1, (t - PHASE_GLIDE_END) / (CYCLE_TOTAL - PHASE_GLIDE_END))
+        robotX = endX
+        robotY = endY
+        pathD = path
+          .map(([c, r], idx) => `${idx === 0 ? 'M' : 'L'} ${c * 28 + 14} ${r * 28 + 14}`)
+          .join(' ')
+        pathOpacity = p3 < 0.7 ? 1 : Math.max(0, 1 - (p3 - 0.7) / 0.3)
+        haloR = 7.8 * (1 - p3 * 0.25)
+        haloOpacity = 0.42 * (1 - p3 * 0.6)
+      }
+
+      if (glowPathRef.current && strokePathRef.current) {
+        glowPathRef.current.setAttribute('d', pathD)
+        glowPathRef.current.setAttribute('opacity', pathOpacity.toFixed(3))
+        strokePathRef.current.setAttribute('d', pathD)
+        strokePathRef.current.setAttribute('opacity', pathOpacity.toFixed(3))
+      }
+
+      if (robotCoreRef.current) {
+        robotCoreRef.current.setAttribute('cx', robotX.toFixed(2))
+        robotCoreRef.current.setAttribute('cy', robotY.toFixed(2))
+      }
+
+      if (robotHaloRef.current) {
+        robotHaloRef.current.setAttribute('cx', robotX.toFixed(2))
+        robotHaloRef.current.setAttribute('cy', robotY.toFixed(2))
+        robotHaloRef.current.setAttribute('r', haloR.toFixed(2))
+        robotHaloRef.current.setAttribute('opacity', haloOpacity.toFixed(3))
+      }
+
+      // 3. Goal (4,4) Expanding Emerald Completion Ring in Phase 3
+      if (goalRingRef.current) {
+        if (t >= PHASE_GLIDE_END) {
+          const p3 = Math.min(1, (t - PHASE_GLIDE_END) / (CYCLE_TOTAL - PHASE_GLIDE_END))
+          const ringEase = 1 - Math.pow(1 - p3, 2.3)
+          const ringR = 4.6 + ringEase * 14.2
+          const ringOpacity = (1 - p3) * 0.92
+          goalRingRef.current.setAttribute('r', ringR.toFixed(2))
+          goalRingRef.current.setAttribute('opacity', ringOpacity.toFixed(3))
+        } else {
+          goalRingRef.current.setAttribute('r', '4.6')
+          goalRingRef.current.setAttribute('opacity', '0')
+        }
+      }
+    }
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    }
+
+    const tick = (now: number) => {
+      rafId = 0
+      if (!isVisible) return
+      if (isMotionDisabled()) {
+        applySceneAtTime(PHASE_GLIDE_END)
+        return
+      }
+
+      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
+      lastTime = now
+      phaseTimeRef.current += dt
+
+      if (phaseTimeRef.current >= CYCLE_TOTAL && !advancingGen) {
+        advancingGen = true
+        phaseTimeRef.current = 0
+        setRunId((n) => n + 1)
+        return
+      }
+
+      applySceneAtTime(phaseTimeRef.current)
+      rafId = window.requestAnimationFrame(tick)
+    }
+
+    const startLoopIfEligible = () => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        applySceneAtTime(PHASE_GLIDE_END)
+        return
+      }
+      if (isVisible && !rafId) {
+        lastTime = performance.now()
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+
+    applySceneAtTime(isMotionDisabled() ? PHASE_GLIDE_END : phaseTimeRef.current)
+    startLoopIfEligible()
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        isVisible = entry.isIntersecting
+        if (isVisible) startLoopIfEligible()
+        else stopLoop()
+      },
+      { threshold: 0.05 },
+    )
+    io.observe(container)
+
+    const mo = new MutationObserver(() => {
+      if (isMotionDisabled()) {
+        stopLoop()
+        applySceneAtTime(PHASE_GLIDE_END)
+      } else if (isVisible) {
+        startLoopIfEligible()
+      }
+    })
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'data-motion'],
+    })
+
+    return () => {
+      io.disconnect()
+      mo.disconnect()
+      stopLoop()
+    }
+  }, [maze, pathCellSet])
 
   return (
     <div ref={containerRef} className="liquid-glass-recessed rounded-2xl p-3.5 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
-          {lang === 'vi' ? '16 robot · GA + RNN' : '16 robots · GA + RNN'}
-        </span>
+        <div className="flex items-center gap-2">
+          <Beacon pulse />
+          <span className="font-mono text-xs font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums">
+            {lang === 'vi' ? '16 robot · GA + RNN' : '16 robots · GA + RNN'}
+          </span>
+          <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] tabular-nums">
+            GEN {String(runId + 1).padStart(2, '0')}
+          </span>
+        </div>
         <button
           type="button"
-          onClick={() => setRunId((n) => n + 1)}
-          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition active:scale-[0.97]"
-          aria-label={lang === 'vi' ? 'Chạy lại mê cung BFS mới' : 'Replay randomized BFS maze'}
+          onClick={handleReplay}
+          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition duration-200 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:scale-[0.95]"
+          title={lang === 'vi' ? 'Chạy lại mê cung BFS mới' : 'Replay randomized BFS maze'}
         >
-          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
+          <span
+            className="inline-flex transition-transform duration-500 ease-[var(--ease-quint)]"
+            style={{ transform: `rotate(-${spinCount * 360}deg)` }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
           {lang === 'vi' ? 'Chạy lại' : 'Replay'}
         </button>
       </div>
@@ -566,18 +1145,40 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
             role="img"
             aria-label={
               lang === 'vi'
-                ? 'Mê cung minh họa 5 × 5 với đường đi ngắn nhất do BFS tìm được'
-                : 'Illustrative 5 × 5 maze with the shortest route found by BFS'
+                ? 'Mê cung minh họa 5 × 5 với sóng tìm kiếm BFS và robot trượt liên tục 60fps'
+                : 'Illustrative 5 × 5 maze with live BFS frontier wave and 60fps interpolated robot path'
             }
           >
+            {/* Phase 1 BFS Distance Frontier Layer Squares */}
+            <g>
+              {maze.bfsCells.map((cell, idx) => (
+                <rect
+                  key={`${cell.col}-${cell.row}`}
+                  ref={(el) => {
+                    rectRefs.current[idx] = el
+                  }}
+                  x={cell.col * 28 + 3.5}
+                  y={cell.row * 28 + 3.5}
+                  width="21"
+                  height="21"
+                  rx="4.5"
+                  fill="var(--wave-stroke)"
+                  opacity="0"
+                />
+              ))}
+            </g>
+
+            {/* 5x5 Cell Grid Hairlines */}
             {[28, 56, 84, 112].map((pos) => (
               <g key={pos} stroke="var(--maze-grid)" strokeWidth="1">
                 <line x1={pos} y1="0" x2={pos} y2="140" />
                 <line x1="0" y1={pos} x2="140" y2={pos} />
               </g>
             ))}
+
+            {/* Carved Maze Corridor Walls */}
             <g stroke="var(--maze-wall)" strokeWidth="2.3" strokeLinecap="round">
-              {walls.map(([x1, y1, x2, y2], idx) => (
+              {maze.walls.map(([x1, y1, x2, y2], idx) => (
                 <line
                   key={`${runId}-${idx}`}
                   x1={x1 * 28}
@@ -587,32 +1188,60 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
                 />
               ))}
             </g>
-            {pathD && (
-              <>
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke="var(--wave-glow)"
-                  strokeWidth="6.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d={pathD}
-                  fill="none"
-                  stroke="var(--wave-stroke)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </>
-            )}
-            <circle cx="14" cy="14" r="3.8" fill="var(--ink-muted)" />
+
+            {/* Progressive Shortest-Path Glow & Core Trace */}
+            <path
+              ref={glowPathRef}
+              d="M 14 14"
+              fill="none"
+              stroke="var(--wave-glow)"
+              strokeWidth="6.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0"
+            />
+            <path
+              ref={strokePathRef}
+              d="M 14 14"
+              fill="none"
+              stroke="var(--wave-stroke)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity="0"
+            />
+
+            {/* Start Node (0,0) & Goal Node (4,4) + Goal Completion Pulse Ring */}
+            <circle cx="14" cy="14" r="3.6" fill="var(--ink-muted)" />
+            <circle
+              ref={goalRingRef}
+              cx="126"
+              cy="126"
+              r="4.6"
+              fill="none"
+              stroke="var(--telemetry-emerald)"
+              strokeWidth="1.8"
+              opacity="0"
+            />
             <circle cx="126" cy="126" r="4.6" fill="var(--telemetry-emerald)" />
-            <motion.circle
-              animate={{ cx: head[0] * 28 + 14, cy: head[1] * 28 + 14 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              r="5"
+
+            {/* Continuous 60fps Interpolated Lead Robot Orb + Soft Glowing Outer Halo Ring */}
+            <circle
+              ref={robotHaloRef}
+              cx="14"
+              cy="14"
+              r="7.8"
+              fill="var(--wave-glow)"
+              stroke="var(--wave-stroke)"
+              strokeWidth="1.25"
+              opacity="0.42"
+            />
+            <circle
+              ref={robotCoreRef}
+              data-testid="maze-robot-orb"
+              cx="14"
+              cy="14"
+              r="4.8"
               fill="var(--wave-stroke)"
             />
           </svg>
