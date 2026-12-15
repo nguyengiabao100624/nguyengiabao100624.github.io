@@ -1,0 +1,196 @@
+import { useRef } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { ExternalLink, Maximize2, X } from 'lucide-react'
+import { UI_COPY, type GalleryItem, type Lang, type ProjectItem } from '@/data/portfolioData'
+import { GitHubIcon } from './BrandIcons'
+import HardwareImage from './HardwareImage'
+import useDialogFocus from '@/hooks/useDialogFocus'
+
+interface CaseStudyModalProps {
+  project: ProjectItem | null
+  lang: Lang
+  onClose: () => void
+  onOpenLightbox: (items: GalleryItem[], index: number) => void
+}
+
+export default function CaseStudyModal({
+  project,
+  lang,
+  onClose,
+  onOpenLightbox,
+}: CaseStudyModalProps) {
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialog, Boolean(project), onClose)
+
+  return (
+    <AnimatePresence>
+      {project && (
+        <motion.div
+          ref={dialog}
+          tabIndex={-1}
+          data-testid="case-study-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#07090d]/82 p-4 backdrop-blur-xl sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={project.title[lang]}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose()
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+            className="precision-card-elevated flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-7 sm:py-5">
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-semibold text-[var(--accent-text)] tabular-nums">
+                  {project.period[lang]} · {project.role[lang]}
+                </p>
+                <h3 className="mt-1.5 text-lg font-bold tracking-tight text-[var(--ink-primary)] sm:text-xl">
+                  {project.title[lang]}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                data-dialog-close
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] text-[var(--ink-primary)] transition hover:border-[var(--btn-secondary-border-hover)] hover:bg-[var(--btn-secondary-hover)] active:scale-[0.96]"
+                aria-label={UI_COPY.closeModal[lang]}
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="space-y-6 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="precision-card-subtle rounded-xl p-4">
+                  <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {UI_COPY.caseStudyProblem[lang]}
+                  </h4>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                    {project.caseStudy.problem[lang]}
+                  </p>
+                </div>
+                <div className="precision-card-subtle rounded-xl p-4">
+                  <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+                    {UI_COPY.caseStudyArchitecture[lang]}
+                  </h4>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
+                    {project.caseStudy.architecture[lang]}
+                  </p>
+                </div>
+              </div>
+
+              {project.caseStudy.modalDiagrams && project.caseStudy.modalDiagrams.length > 0 && (
+                <div>
+                  <h4 className="mb-3 text-sm font-semibold text-[var(--ink-primary)]">
+                    {UI_COPY.caseStudyDrawings[lang]}
+                  </h4>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {project.caseStudy.modalDiagrams.map((diagram, idx) => (
+                      <button
+                        key={diagram.id}
+                        type="button"
+                        onClick={() =>
+                          onOpenLightbox(project.caseStudy.modalDiagrams ?? [], idx)
+                        }
+                        className="group overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2 text-left transition hover:-translate-y-0.5 hover:border-[var(--border-hover)]"
+                      >
+                        <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-[#f8fafc] p-2">
+                          <HardwareImage
+                            src={diagram.src}
+                            fallbackSrc={diagram.fallbackSrc}
+                            filename={diagram.filename}
+                            alt={diagram.caption[lang]}
+                            lang={lang}
+                            specTag={diagram.specTag}
+                            variant="schematic"
+                            lightPaperBackdrop
+                          />
+                          <span className="absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-900/15 bg-slate-950/80 text-white backdrop-blur-sm transition group-hover:scale-105">
+                            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </span>
+                        </div>
+                        <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)]">
+                          {diagram.shortLabel[lang]}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+                  {UI_COPY.caseStudyBuilt[lang]}
+                </h4>
+                <ul className="mt-3 space-y-2.5">
+                  {project.caseStudy.whatIBuilt.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex gap-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
+                    >
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
+                      <span>{item[lang]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="precision-card-subtle rounded-xl p-4">
+                <h4 className="text-sm font-semibold text-[var(--ink-primary)]">
+                  {UI_COPY.caseStudyLearnings[lang]}
+                </h4>
+                <ul className="mt-2.5 space-y-2">
+                  {project.caseStudy.honestLearnings.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="flex gap-3 text-sm leading-relaxed text-[var(--ink-secondary)]"
+                    >
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]" />
+                      <span>{item[lang]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-5 py-4 sm:px-7">
+              <div className="flex flex-wrap items-center gap-2">
+                {project.links.map((link) => (
+                  <a
+                    key={link.url}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--btn-secondary-border)] bg-[var(--btn-secondary-bg)] px-4 text-sm font-semibold text-[var(--ink-primary)] transition hover:border-[var(--btn-secondary-border-hover)] hover:bg-[var(--btn-secondary-hover)] active:scale-[0.97]"
+                  >
+                    {link.kind === 'demo' ? (
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
+                    ) : (
+                      <GitHubIcon className="h-3.5 w-3.5" />
+                    )}
+                    {link.label[lang]}
+                  </a>
+                ))}
+              </div>
+              <span className="hidden font-mono text-xs text-[var(--ink-muted)] sm:inline">
+                <kbd className="rounded border border-[var(--border-default)] px-1.5 py-0.5">
+                  Esc
+                </kbd>{' '}
+                {UI_COPY.closeModal[lang]}
+              </span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "meta": {
+    "name": "Nguyen Gia Bao — Editorial Tech Portfolio Design System",
+    "version": "1.1.0",
+    "figmaCompatible": true,
+    "figmaFileKey": "MSDUhbZYjaK8jHlz0KByga",
+    "figmaFileUrl": "https://www.figma.com/design/MSDUhbZYjaK8jHlz0KByga",
+    "figmaColorCollectionId": "VariableCollectionId:2:3",
+    "figmaScaleCollectionId": "VariableCollectionId:2:20",
+    "figmaScreens": {
+      "designSystemBoard": "2:58",
+      "desktopLightVi": "3:2",
+      "desktopDarkEn": "3:292",
+      "mobileLightVi": "3:582"
+    },
+    "notes": "Live-synced with Figma Design System (Color Light/Dark modes, Scale collection, Button & Badge Component Sets, and Desktop/Mobile screens)."
+  },
+  "color": {
+    "light": {
+      "canvas": { "$type": "color", "$value": "#FFFFFF" },
+      "surface": { "$type": "color", "$value": "#F6F8FB" },
+      "surfaceElevated": { "$type": "color", "$value": "#FFFFFF" },
+      "surfaceMuted": { "$type": "color", "$value": "#EDF2F7" },
+      "inkPrimary": { "$type": "color", "$value": "#141821" },
+      "inkSecondary": { "$type": "color", "$value": "#334155" },
+      "inkMuted": { "$type": "color", "$value": "#475569" },
+      "border": { "$type": "color", "$value": "#E2E8F0" },
+      "borderStrong": { "$type": "color", "$value": "#CBD5E1" },
+      "accentPrimary": { "$type": "color", "$value": "#0F2942" },
+      "accentHover": { "$type": "color", "$value": "#1A3E63" },
+      "accentSoft": { "$type": "color", "$value": "#EBF2F8" },
+      "accentInk": { "$type": "color", "$value": "#FFFFFF" },
+      "statusPositive": { "$type": "color", "$value": "#0F766E" },
+      "statusPositiveSoft": { "$type": "color", "$value": "#E6F4F1" }
+    },
+    "dark": {
+      "canvas": { "$type": "color", "$value": "#0B111A" },
+      "surface": { "$type": "color", "$value": "#111A27" },
+      "surfaceElevated": { "$type": "color", "$value": "#152031" },
+      "surfaceMuted": { "$type": "color", "$value": "#1A2638" },
+      "inkPrimary": { "$type": "color", "$value": "#F1F5F9" },
+      "inkSecondary": { "$type": "color", "$value": "#CBD5E1" },
+      "inkMuted": { "$type": "color", "$value": "#94A3B8" },
+      "border": { "$type": "color", "$value": "#1E2D42" },
+      "borderStrong": { "$type": "color", "$value": "#2E415C" },
+      "accentPrimary": { "$type": "color", "$value": "#38BDF8" },
+      "accentHover": { "$type": "color", "$value": "#7DD3FC" },
+      "accentSoft": { "$type": "color", "$value": "#0E293D" },
+      "accentInk": { "$type": "color", "$value": "#071320" },
+      "statusPositive": { "$type": "color", "$value": "#2DD4BF" },
+      "statusPositiveSoft": { "$type": "color", "$value": "#0D2B2A" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "display": { "$type": "fontFamily", "$value": "Source Serif 4" },
+      "body": { "$type": "fontFamily", "$value": "Source Sans 3" },
+      "mono": { "$type": "fontFamily", "$value": "JetBrains Mono" }
+    },
+    "scale": {
+      "heroName": { "$type": "dimension", "$value": "clamp(2.25rem, 4.4vw, 3.5rem)" },
+      "sectionTitle": { "$type": "dimension", "$value": "clamp(1.65rem, 2.6vw, 2.25rem)" },
+      "cardTitle": { "$type": "dimension", "$value": "clamp(1.18rem, 1.5vw, 1.375rem)" },
+      "body": { "$type": "dimension", "$value": "1rem" },
+      "small": { "$type": "dimension", "$value": "0.875rem" },
+      "monoSpec": { "$type": "dimension", "$value": "0.78rem" }
+    }
+  },
+  "spacing": {
+    "containerMax": { "$type": "dimension", "$value": "1160px" },
+    "sectionYDesktop": { "$type": "dimension", "$value": "88px" },
+    "sectionYMobile": { "$type": "dimension", "$value": "56px" },
+    "cardPadding": { "$type": "dimension", "$value": "24px" }
+  },
+  "radius": {
+    "sm": { "$type": "dimension", "$value": "6px" },
+    "md": { "$type": "dimension", "$value": "12px" },
+    "lg": { "$type": "dimension", "$value": "16px" },
+    "pill": { "$type": "dimension", "$value": "9999px" }
+  }
+}

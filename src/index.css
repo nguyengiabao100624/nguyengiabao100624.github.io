@@ -1,0 +1,239 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Antigravity / Linear / Apple Pro Hardware Studio Token System
+   Default: Dark Mode (Ultra-Clean Carbon Graphite #090B0E)
+   Alternate: Light Mode (Clean Studio Paper #F7F8FA)
+   ========================================================================== */
+:root {
+  /* Motion Physics */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Dark Mode — Ultra-Clean Carbon Graphite */
+  --bg-canvas: #090b0e;
+  --bg-card: #11141a;
+  --bg-card-elevated: #161b24;
+  --bg-subtle: #0d1016;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.22);
+  --dashed-border: rgba(148, 163, 184, 0.38);
+
+  --ink-primary: #f5f7fa;
+  --ink-secondary: #b8c2d1;
+  --ink-muted: #7c8798;
+  --body-leading: 1.72;
+
+  /* Single Precision Accent — Technical Blue */
+  --accent-primary: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-text: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.36);
+
+  /* Solid Crisp Primary CTA */
+  --cta-bg: #f8fafc;
+  --cta-bg-hover: #ffffff;
+  --cta-ink: #090b0e;
+
+  /* Crisp Matte Secondary Button (Zero Blur) */
+  --btn-secondary-bg: #161b24;
+  --btn-secondary-hover: #1e2532;
+  --btn-secondary-border: rgba(255, 255, 255, 0.14);
+  --btn-secondary-border-hover: rgba(255, 255, 255, 0.26);
+
+  /* Segmented Control Surfaces */
+  --segment-bg: #11151d;
+  --segment-active-bg: #1f2736;
+  --segment-active-border: rgba(255, 255, 255, 0.16);
+
+  /* Live Beacon Emerald (Strictly Availability & Live Demo) */
+  --telemetry-emerald: #10b981;
+  --telemetry-emerald-soft: rgba(16, 185, 129, 0.14);
+  --telemetry-emerald-border: rgba(16, 185, 129, 0.32);
+
+  /* Refined Frosted Glass — Strictly for Sticky Header */
+  --header-glass-bg: rgba(13, 16, 23, 0.78);
+  --header-glass-border: rgba(255, 255, 255, 0.09);
+  --header-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+
+  /* Card Mouse-Tracking Edge Spotlight */
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 36px -22px rgba(0, 0, 0, 0.72);
+  --spotlight-surface: rgba(59, 130, 246, 0.055);
+  --spotlight-rim: rgba(255, 255, 255, 0.34);
+  --overhead-glow: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(56, 139, 253, 0.10), transparent 70%);
+}
+
+/* Light Mode — Clean Studio Paper */
+[data-theme='light'] {
+  --bg-canvas: #f7f8fa;
+  --bg-card: #ffffff;
+  --bg-card-elevated: #ffffff;
+  --bg-subtle: #f0f2f5;
+
+  --border-subtle: #e2e6ec;
+  --border-default: #d0d7e2;
+  --border-hover: #94a3b8;
+  --dashed-border: #94a3b8;
+
+  --ink-primary: #0d1117;
+  --ink-secondary: #3e4a5b;
+  --ink-muted: #5a6679;
+  --body-leading: 1.65;
+
+  --accent-primary: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-text: #1d4ed8;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-border: rgba(29, 78, 216, 0.28);
+
+  --cta-bg: #0f172a;
+  --cta-bg-hover: #1e293b;
+  --cta-ink: #ffffff;
+
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-hover: #f0f2f5;
+  --btn-secondary-border: #d0d7e2;
+  --btn-secondary-border-hover: #94a3b8;
+
+  --segment-bg: #eef1f5;
+  --segment-active-bg: #ffffff;
+  --segment-active-border: #d0d7e2;
+
+  --telemetry-emerald: #059669;
+  --telemetry-emerald-soft: rgba(5, 150, 105, 0.11);
+  --telemetry-emerald-border: rgba(5, 150, 105, 0.28);
+
+  --header-glass-bg: rgba(255, 255, 255, 0.82);
+  --header-glass-border: #e2e6ec;
+  --header-shadow: 0 10px 30px -12px rgba(13, 17, 23, 0.10);
+
+  --card-shadow: 0 1px 2px rgba(13, 17, 23, 0.04), 0 8px 24px -16px rgba(13, 17, 23, 0.08);
+  --spotlight-surface: rgba(29, 78, 216, 0.035);
+  --spotlight-rim: rgba(29, 78, 216, 0.34);
+  --overhead-glow: radial-gradient(ellipse 80% 42% at 50% -10%, rgba(59, 130, 246, 0.06), transparent 68%);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    line-height: var(--body-leading);
+    overflow-x: clip;
+    transition:
+      background-color 320ms var(--ease-expo),
+      color 320ms var(--ease-expo);
+  }
+
+  code,
+  pre,
+  kbd,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ==========================================================================
+   Precision Surfaces (Matte Carbon / Studio Paper) & Targeted Frosted Glass
+   ========================================================================== */
+.precision-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--card-shadow);
+  transition:
+    border-color 240ms var(--ease-quint),
+    background-color 240ms var(--ease-quint),
+    box-shadow 240ms var(--ease-quint),
+    transform 240ms var(--ease-quint);
+}
+
+.precision-card:hover {
+  border-color: var(--border-hover);
+}
+
+.precision-card-elevated {
+  background-color: var(--bg-card-elevated);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--card-shadow);
+}
+
+.precision-card-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Frosted Glass Surface #1: Sleek Floating Sticky Header */
+.precision-header {
+  background: var(--header-glass-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--header-glass-border);
+  box-shadow: var(--header-shadow);
+}
+
+/* Frosted Glass Surface #2: Photo Caption & Telemetry Chips directly on Hardware Photos */
+.photo-chip-glass {
+  background: rgba(9, 11, 14, 0.72);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f5f7fa;
+}
+
+/* Clean White Technical Paper Backing for CAD Schematics (Always Crisp in Dark & Light Mode) */
+.schematic-paper {
+  background-color: #f8fafc;
+  color: #0d1117;
+}
+
+@keyframes radar-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.1;
+    transform: scale(1.9);
+  }
+}
+
+.animate-radar {
+  animation: radar-breathe 2.6s var(--ease-expo) infinite;
+}
