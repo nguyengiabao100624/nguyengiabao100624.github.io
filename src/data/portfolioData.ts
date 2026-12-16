@@ -92,8 +92,8 @@ export const PROFILE = {
     en: 'Nguyen Gia Bao',
   },
   roleSubtitle: {
-    vi: 'Sinh viên năm cuối · Hệ thống Nhúng, Firmware & AIoT',
-    en: 'Final-Year Student · Embedded Systems, Firmware & AIoT',
+    vi: 'Kỹ sư Hệ thống Nhúng, Firmware & AIoT',
+    en: 'Embedded Systems, Firmware & AIoT Engineer',
   },
   statusGoal: {
     vi: 'Sẵn sàng · Thực tập sinh (có trợ cấp) / Fresher Embedded & IoT',
@@ -104,8 +104,8 @@ export const PROFILE = {
     en: 'HCMC · 10.82°N',
   },
   shortIntro: {
-    vi: 'Sinh viên năm cuối ngành IoT và Trí tuệ nhân tạo ứng dụng tại Đại học Công nghiệp TP.HCM (IUH). Tập trung phát triển luồng kết nối xuyên suốt từ cảm biến, vi điều khiển ESP32/STM32 đến ứng dụng Android và hệ thống IoT công nghiệp.',
-    en: 'Final-year IoT & Applied AI student at Industrial University of Ho Chi Minh City (IUH). Focused on end-to-end engineering across sensors, ESP32/STM32 firmware, Android apps, and industrial IoT control panels.',
+    vi: 'Phát triển trọn luồng hệ thống phần cứng kết nối — từ thiết kế mạch PCB, lập trình firmware ESP32/STM32 (C/C++, FreeRTOS) và đấu nối tủ điều khiển PLC công nghiệp đến ứng dụng Android và nền tảng Cloud. Chuyên ngành Kỹ thuật IoT & Trí tuệ nhân tạo ứng dụng tại ĐH Công nghiệp TP.HCM (IUH).',
+    en: 'Engineering dependable end-to-end connected hardware—from custom PCBs, ESP32/STM32 firmware (C/C++, FreeRTOS), and industrial PLC control panels to Android apps and Cloud telemetry. B.Eng. specialization in IoT & Applied AI at IUH.',
   },
   location: {
     vi: 'TP. Hồ Chí Minh',
