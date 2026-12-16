@@ -154,6 +154,21 @@
   --maze-wall: rgba(226, 232, 240, 0.78);
   --maze-grid: rgba(148, 163, 184, 0.15);
 
+  /* Clinical Shcare R9/R250 PCG Segmentation & Shannon Energy Tokens (Dark) */
+  --pcg-s1-band: rgba(16, 185, 129, 0.17);
+  --pcg-s1-border: rgba(52, 211, 153, 0.50);
+  --pcg-s1-text: #6ee7b7;
+  --pcg-s2-band: rgba(139, 92, 246, 0.18);
+  --pcg-s2-border: rgba(167, 139, 250, 0.50);
+  --pcg-s2-text: #ddd6fe;
+  --pcg-noise-band: rgba(244, 63, 94, 0.13);
+  --pcg-noise-border: rgba(251, 113, 133, 0.72);
+  --pcg-noise-text: #fda4af;
+  --pcg-noise-stroke: #fb7185;
+  --pcg-shannon-stroke: #34d399;
+  --pcg-shannon-fill: rgba(52, 211, 153, 0.16);
+  --pcg-cursor: #fb923c;
+
   /* Floating Full-Pill Calm Optical Glass Header Capsule */
   --header-glass-bg: linear-gradient(
     180deg,
@@ -320,6 +335,21 @@
   --wave-alert-glow: rgba(217, 119, 6, 0.30);
   --maze-wall: rgba(15, 23, 42, 0.68);
   --maze-grid: rgba(15, 23, 42, 0.09);
+
+  /* Clinical Shcare R9/R250 PCG Segmentation & Shannon Energy Tokens (Light) */
+  --pcg-s1-band: rgba(5, 150, 105, 0.12);
+  --pcg-s1-border: rgba(5, 150, 105, 0.42);
+  --pcg-s1-text: #047857;
+  --pcg-s2-band: rgba(109, 40, 217, 0.11);
+  --pcg-s2-border: rgba(109, 40, 217, 0.40);
+  --pcg-s2-text: #5b21b6;
+  --pcg-noise-band: rgba(225, 29, 72, 0.085);
+  --pcg-noise-border: rgba(225, 29, 72, 0.56);
+  --pcg-noise-text: #be123c;
+  --pcg-noise-stroke: #e11d48;
+  --pcg-shannon-stroke: #059669;
+  --pcg-shannon-fill: rgba(5, 150, 105, 0.13);
+  --pcg-cursor: #ea580c;
 
   --header-glass-bg: linear-gradient(
     180deg,
@@ -975,4 +1005,192 @@
 
 .animate-portrait-sheen {
   animation: sheen-orbit 9s var(--ease-expo) infinite;
+}
+
+/* ==========================================================================
+   W3C View Transitions API — Radial Liquid-Wave Theme Switch Engine (60/120fps)
+   Zero plus-lighter flash, frozen per-element transitions during snapshot capture,
+   and Top-Layer concentric optical water-meniscus wavefront.
+   ========================================================================== */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(root),
+::view-transition-group(liquid-theme-wave) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  display: block;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+::view-transition-group(liquid-theme-wave) {
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+}
+
+::view-transition-image-pair(liquid-theme-wave) {
+  overflow: visible;
+}
+
+::view-transition-old(liquid-theme-wave) {
+  display: none;
+}
+
+::view-transition-new(liquid-theme-wave) {
+  animation: none;
+  mix-blend-mode: normal;
+  transform-origin: 50% 50%;
+  overflow: visible;
+}
+
+html[data-theme-transitioning='true'],
+html[data-theme-transitioning='true'] *,
+html[data-theme-transitioning='true'] *::before,
+html[data-theme-transitioning='true'] *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* High-clarity translucent Double-Bezel optical fills during the 440ms ViewTransition wave
+   so ::view-transition-new(root) executes 0 per-frame 3360x1880 Gaussian FBO passes (-> 60+ FPS)
+   while preserving authentic frosted Apple Liquid Glass refraction & 1px specular rims. */
+html[data-theme-transitioning='true'] .liquid-glass {
+  background: linear-gradient(
+    155deg,
+    rgba(20, 33, 58, 0.80) 0%,
+    rgba(12, 21, 38, 0.76) 46%,
+    rgba(8, 15, 30, 0.82) 100%
+  );
+}
+
+html[data-theme-transitioning='true'] .liquid-glass-elevated {
+  background: linear-gradient(
+    155deg,
+    rgba(22, 36, 62, 0.90) 0%,
+    rgba(10, 18, 34, 0.92) 100%
+  );
+}
+
+html[data-theme-transitioning='true'] .liquid-header {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 25, 45, 0.82) 0%,
+    rgba(9, 16, 31, 0.78) 100%
+  );
+}
+
+html[data-theme-transitioning='true'] .liquid-contact-pill {
+  background: rgba(15, 25, 44, 0.82);
+}
+
+html[data-theme-transitioning='true'] .btn-liquid-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 38, 64, 0.80) 0%,
+    rgba(13, 22, 40, 0.84) 100%
+  );
+}
+
+html[data-theme-transitioning='true'] .portrait-bezel {
+  background: linear-gradient(
+    155deg,
+    rgba(22, 36, 62, 0.80) 0%,
+    rgba(10, 18, 34, 0.84) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .liquid-glass {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(232, 243, 255, 0.70) 52%,
+    rgba(220, 236, 255, 0.76) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .liquid-glass-elevated {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(232, 243, 255, 0.86) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .liquid-header {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(230, 242, 255, 0.72) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .liquid-contact-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(230, 242, 255, 0.76) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .btn-liquid-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(228, 241, 255, 0.74) 100%
+  );
+}
+
+html[data-theme-transitioning='true'][data-theme='light'] .portrait-bezel {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(226, 240, 255, 0.72) 100%
+  );
+}
+
+.liquid-theme-wave {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9990;
+  border-radius: 9999px;
+  opacity: 0;
+  transform-origin: 50% 50%;
+}
+
+.liquid-theme-wave[data-wave-to='light'] {
+  background: radial-gradient(
+    circle closest-side,
+    transparent 84%,
+    rgba(186, 230, 253, 0.12) 93.5%,
+    rgba(255, 255, 255, 0.68) 98.7%,
+    rgba(56, 189, 248, 0.36) 99.6%,
+    transparent 100%
+  );
+}
+
+.liquid-theme-wave[data-wave-to='dark'] {
+  background: radial-gradient(
+    circle closest-side,
+    transparent 84%,
+    rgba(37, 99, 235, 0.12) 93.5%,
+    rgba(186, 230, 253, 0.56) 98.7%,
+    rgba(56, 189, 248, 0.36) 99.6%,
+    transparent 100%
+  );
 }

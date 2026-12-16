@@ -84,6 +84,13 @@ export default function App() {
         />
 
         <Toast lang={lang} message={toastMessage} onDismiss={dismissToast} />
+
+        <div
+          id="liquid-theme-wave"
+          data-testid="liquid-theme-wave"
+          aria-hidden="true"
+          className="liquid-theme-wave"
+        />
       </div>
     </MotionConfig>
   )

@@ -16,43 +16,249 @@ function isMotionDisabled(): boolean {
   )
 }
 
-function circularCycleDistance(a: number, b: number): number {
-  const diff = Math.abs(a - b)
-  return Math.min(diff, 1 - diff)
+function isThemeTransitioning(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme-transitioning') === 'true'
+  )
+}
+
+function isLightThemeActive(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-theme') === 'light'
+  )
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.max(0, Math.min(r, w * 0.5, h * 0.5))
+  ctx.beginPath()
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, radius)
+  } else {
+    ctx.moveTo(x + radius, y)
+    ctx.lineTo(x + w - radius, y)
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius)
+    ctx.lineTo(x + w, y + h - radius)
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h)
+    ctx.lineTo(x + radius, y + h)
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius)
+    ctx.lineTo(x, y + radius)
+    ctx.quadraticCurveTo(x, y, x + radius, y)
+    ctx.closePath()
+  }
 }
 
 /* ==========================================================================
-   1. Shcare Live 60fps Heart-Sound PCG Oscilloscope (Zero-Reflow Mobile & Desktop)
+   1. Authentic KLTN Shcare R9/R250 16 kHz PCG Telemetry Oscilloscope
+      - 4.0s Window, 25-400 Hz Passband vs Raw WAV PCM16
+      - BiGRU-HSMM S1 & S2 Vertical Segmentation Bands + On-Wave Labels
+      - r9-signal-integrity-v1 Suspected Noise ('Nghi nhiễu' / 'Noise') Box & Cycle Exclusion
+      - Normalized Shannon Energy (0-1) Sub-Track + 0s..4s Time Axis + Playhead Cursor
+      - Simulated Valid-Cycle BPM-S1 (73-75 BPM, Held on Noise, '--' on Raw)
    ========================================================================== */
-function samplePcg(t: number, noiseAmount: number): number {
-  const cycle = ((t % 1) + 1) % 1
-  const s1Env = Math.exp(-Math.pow((cycle - 0.18) / 0.042, 2))
-  const s1 = s1Env * Math.sin((cycle - 0.18) * 145) * 0.88
-  const s2Env = Math.exp(-Math.pow((cycle - 0.46) / 0.032, 2))
-  const s2 = s2Env * Math.sin((cycle - 0.46) * 185) * 0.54
-  const rawNoise =
-    (Math.sin(t * 97.3) * 0.16 +
-      Math.sin(t * 213.7 + 1.1) * 0.12 +
-      Math.cos(t * 41.2) * 0.09) *
-    noiseAmount
-  return s1 + s2 + rawNoise
+type PcgCursorZone = 's1' | 's2' | 'noise' | 'clean' | 'raw'
+
+interface PcgTelemetryState {
+  zone: PcgCursorZone
+  bpm: number
+}
+
+const PCG_WINDOW_SEC = 4.0
+const BEAT_DURATIONS = [0.8, 0.82, 0.81, 0.79] as const
+const BEAT_OFFSETS = [
+  0,
+  BEAT_DURATIONS[0],
+  BEAT_DURATIONS[0] + BEAT_DURATIONS[1],
+  BEAT_DURATIONS[0] + BEAT_DURATIONS[1] + BEAT_DURATIONS[2],
+] as const
+const SUPER_PERIOD =
+  BEAT_DURATIONS[0] + BEAT_DURATIONS[1] + BEAT_DURATIONS[2] + BEAT_DURATIONS[3] // 3.22s < 4.0s
+
+const S1_REL_START = 0.09
+const S1_REL_END = 0.22
+const S1_REL_CENTER = 0.155
+
+const S2_REL_START = 0.385
+const S2_REL_END = 0.505
+const S2_REL_CENTER = 0.445
+
+const NOISE_REL_START = 0.04
+const NOISE_REL_END = 0.72 // 0.68s >= 300ms r9-signal-integrity-v1 rule
+
+function resolveBeatAtTime(t: number): {
+  superIdx: number
+  mod: 0 | 1 | 2 | 3
+  beatStart: number
+  u: number
+} {
+  const superIdx = Math.floor(t / SUPER_PERIOD)
+  const localSuper = t - superIdx * SUPER_PERIOD
+  const mod: 0 | 1 | 2 | 3 =
+    localSuper < 0.8 ? 0 : localSuper < 1.62 ? 1 : localSuper < 2.43 ? 2 : 3
+  const beatStart = superIdx * SUPER_PERIOD + BEAT_OFFSETS[mod]
+  return {
+    superIdx,
+    mod,
+    beatStart,
+    u: t - beatStart,
+  }
+}
+
+function sampleClinicalPcg(t: number, rawMix: number): number {
+  const { mod, u } = resolveBeatAtTime(t)
+
+  // Underlying physiological S1 + S2 damped multi-harmonic acoustic spindles (25-400 Hz)
+  let cleanCardiac = Math.sin(2 * Math.PI * 3.1 * t) * 0.014
+
+  const d1 = (u - S1_REL_CENTER) / 0.072
+  if (Math.abs(d1) < 1) {
+    const env1 = Math.pow(Math.cos(d1 * Math.PI * 0.5), 1.65) * Math.exp(-d1 * d1 * 0.55)
+    const p1 = u - S1_REL_START
+    const carrier1 =
+      Math.sin(2 * Math.PI * 46 * p1) * 0.55 +
+      Math.sin(2 * Math.PI * 84 * p1 + 0.4) * 0.32 +
+      Math.sin(2 * Math.PI * 118 * p1) * 0.13
+    cleanCardiac += env1 * carrier1 * 0.89
+  }
+
+  const d2 = (u - S2_REL_CENTER) / 0.065
+  if (Math.abs(d2) < 1) {
+    const env2 = Math.pow(Math.cos(d2 * Math.PI * 0.5), 1.7) * Math.exp(-d2 * d2 * 0.6)
+    const p2 = u - S2_REL_START
+    const carrier2 =
+      Math.sin(2 * Math.PI * 74 * p2) * 0.48 +
+      Math.sin(2 * Math.PI * 132 * p2 + 0.7) * 0.36 +
+      Math.sin(2 * Math.PI * 168 * p2) * 0.16
+    cleanCardiac += env2 * carrier2 * 0.58
+  }
+
+  let signal = cleanCardiac
+
+  // Suspected Noise / Chestpiece Friction & Speech Artifact Burst on Beat 2 (r9-signal-integrity-v1)
+  if (mod === 2 && u >= NOISE_REL_START && u <= NOISE_REL_END) {
+    const nu = (u - NOISE_REL_START) / (NOISE_REL_END - NOISE_REL_START)
+    const edgeWindow = Math.pow(Math.sin(Math.PI * nu), 0.55)
+    const multiLobe =
+      0.56 + 0.27 * Math.sin(2 * Math.PI * 3.6 * nu + 0.3) + 0.19 * Math.cos(2 * Math.PI * 6.4 * nu)
+    const artifact =
+      (Math.sin(2 * Math.PI * 142 * t) * 0.36 +
+        Math.sin(2 * Math.PI * 238 * t + 1.3) * 0.29 +
+        Math.sin(2 * Math.PI * 63 * t + 0.5) * 0.25) *
+      edgeWindow *
+      multiLobe
+    signal = Math.tanh((cleanCardiac * 0.55 + artifact * 1.15) * 1.12) * 0.92
+  }
+
+  // Raw Unfiltered WAV PCM16 Broadband Mic Floor + Low-Frequency Baseline Wander
+  if (rawMix > 0.002) {
+    const rawFloor =
+      Math.sin(2 * Math.PI * 0.65 * t) * 0.21 +
+      Math.sin(2 * Math.PI * 50 * t) * 0.15 +
+      Math.sin(2 * Math.PI * 193 * t + 0.9) * 0.14 +
+      Math.cos(2 * Math.PI * 311 * t + 0.4) * 0.1
+    signal = signal * (1 - rawMix * 0.22) + rawFloor * rawMix
+  }
+
+  return Math.max(-0.98, Math.min(0.98, signal))
+}
+
+function sampleNormalizedShannon(t: number, rawMix: number): number {
+  // 5-tap 24ms sliding window normalized Shannon energy E(t) = (-z * ln(z)) * e in [0, 1]
+  let sum = 0
+  for (let k = -2; k <= 2; k++) {
+    const s = sampleClinicalPcg(t + k * 0.006, rawMix)
+    const z = Math.min(0.97, Math.max(1e-5, s * s * 1.28))
+    const e = -z * Math.log(z) * Math.E
+    sum += Math.min(1, Math.max(0, e))
+  }
+  const avg = sum * 0.2
+  return Math.min(0.97, Math.max(0.015, Math.pow(avg, 0.88) * 0.95))
+}
+
+function computeValidCursorTelemetry(
+  cursorTime: number,
+  isRawMode: boolean,
+): { zone: PcgCursorZone; bpm: number; s1Pulse: number; s2Pulse: number } {
+  const { superIdx, mod, u } = resolveBeatAtTime(cursorTime)
+
+  // Valid complete S1-S2-S1 BPM-S1 readout: holds last valid BPM across beat 2 ('noise')!
+  const evenSuper = ((superIdx % 2) + 2) % 2 === 0
+  let bpm = 74
+  if (mod === 0) {
+    bpm = evenSuper ? 74 : 75
+  } else if (mod === 1 || mod === 2) {
+    // mod === 1 and mod === 2 return identical valid BPM so value is strictly HELD during noise
+    bpm = evenSuper ? 75 : 74
+  } else {
+    const tri = ((superIdx % 3) + 3) % 3
+    bpm = tri === 0 ? 74 : tri === 1 ? 75 : 73
+  }
+
+  if (isRawMode) {
+    return { zone: 'raw', bpm, s1Pulse: 0.2, s2Pulse: 0.2 }
+  }
+
+  if (mod === 2 && u >= NOISE_REL_START && u <= NOISE_REL_END) {
+    return { zone: 'noise', bpm, s1Pulse: 0.18, s2Pulse: 0.18 }
+  }
+
+  const s1Pulse =
+    mod !== 2 ? Math.exp(-Math.pow((u - S1_REL_CENTER) / 0.055, 2)) : 0.18
+  const s2Pulse =
+    mod !== 2 ? Math.exp(-Math.pow((u - S2_REL_CENTER) / 0.048, 2)) : 0.18
+
+  if (mod !== 2 && u >= S1_REL_START && u <= S1_REL_END) {
+    return { zone: 's1', bpm, s1Pulse, s2Pulse }
+  }
+  if (mod !== 2 && u >= S2_REL_START && u <= S2_REL_END) {
+    return { zone: 's2', bpm, s1Pulse, s2Pulse }
+  }
+  return { zone: 'clean', bpm, s1Pulse, s2Pulse }
 }
 
 export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<'filtered' | 'raw'>('filtered')
+  const [telemetry, setTelemetry] = useState<PcgTelemetryState>({
+    zone: 's2',
+    bpm: 74,
+  })
+
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const s1PillRef = useRef<HTMLSpanElement | null>(null)
   const s2PillRef = useRef<HTMLSpanElement | null>(null)
   const s1DotRef = useRef<HTMLSpanElement | null>(null)
   const s2DotRef = useRef<HTMLSpanElement | null>(null)
+
+  const langRef = useRef<Lang>(lang)
+  const modeRef = useRef<'filtered' | 'raw'>(mode)
   const targetNoiseRef = useRef(0)
   const currentNoiseRef = useRef(0)
-  const phaseRef = useRef(0)
+  const timeSecRef = useRef(0.35) // Starts with centered Noise box + 4 S1 + 3 S2 + cursor on S2
+  const lastTelemetryRef = useRef<PcgTelemetryState>({ zone: 's2', bpm: 74 })
+  const lastDatasetRef = useRef({
+    zone: '',
+    bpm: '',
+    s1: -1,
+    s2: -1,
+    noise: -1,
+  })
+  const repaintNowRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
+    langRef.current = lang
+    modeRef.current = mode
     targetNoiseRef.current = mode === 'raw' ? 1 : 0
-  }, [mode])
+    repaintNowRef.current?.()
+  }, [lang, mode])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -65,17 +271,35 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     let isVisible = true
     let lastTime = performance.now()
     let cachedW = 360
-    let cachedH = 112
+    let cachedH = 176
     let cachedDpr = 1.5
     let sampleStep = 1.5
-    let gridColor = 'rgba(148, 163, 184, 0.10)'
-    let waveStroke = '#60a5fa'
-    let waveGlow = 'rgba(96, 165, 250, 0.42)'
-    let waveRaw = '#94a3b8'
+
+    let tokens = {
+      grid: 'rgba(148, 163, 184, 0.11)',
+      waveStroke: '#60a5fa',
+      waveGlow: 'rgba(96, 165, 250, 0.38)',
+      waveRaw: '#94a3b8',
+      inkMuted: '#93a7c2',
+      s1Band: 'rgba(16, 185, 129, 0.17)',
+      s1Border: 'rgba(52, 211, 153, 0.50)',
+      s1Text: '#6ee7b7',
+      s2Band: 'rgba(139, 92, 246, 0.18)',
+      s2Border: 'rgba(167, 139, 250, 0.50)',
+      s2Text: '#ddd6fe',
+      noiseBand: 'rgba(244, 63, 94, 0.13)',
+      noiseBorder: 'rgba(251, 113, 133, 0.72)',
+      noiseText: '#fda4af',
+      noiseStroke: '#fb7185',
+      shannonStroke: '#34d399',
+      shannonFill: 'rgba(52, 211, 153, 0.16)',
+      cursor: '#fb923c',
+      badgeBg: 'rgba(15, 23, 42, 0.82)',
+    }
 
     const syncCanvasMetrics = () => {
       cachedW = canvas.clientWidth || 360
-      cachedH = canvas.clientHeight || 112
+      cachedH = canvas.clientHeight || 176
       const isMobileScreen = cachedW < 420 || window.innerWidth < 768
       cachedDpr = Math.min(window.devicePixelRatio || 1, isMobileScreen ? 1.5 : 2)
       sampleStep = isMobileScreen ? 2 : 1.5
@@ -88,10 +312,55 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     }
 
     const syncThemeColors = () => {
-      gridColor = readCssToken('--wave-grid', 'rgba(148, 163, 184, 0.10)')
-      waveStroke = readCssToken('--wave-stroke', '#60a5fa')
-      waveGlow = readCssToken('--wave-glow', 'rgba(96, 165, 250, 0.42)')
-      waveRaw = readCssToken('--wave-raw', '#94a3b8')
+      const light = isLightThemeActive()
+      tokens = {
+        grid: readCssToken(
+          '--wave-grid',
+          light ? 'rgba(15, 23, 42, 0.07)' : 'rgba(148, 163, 184, 0.11)',
+        ),
+        waveStroke: readCssToken('--wave-stroke', light ? '#2563eb' : '#60a5fa'),
+        waveGlow: readCssToken(
+          '--wave-glow',
+          light ? 'rgba(37, 99, 235, 0.28)' : 'rgba(96, 165, 250, 0.38)',
+        ),
+        waveRaw: readCssToken('--wave-raw', light ? '#64748b' : '#94a3b8'),
+        inkMuted: readCssToken('--ink-muted', light ? '#4f617b' : '#93a7c2'),
+        s1Band: readCssToken(
+          '--pcg-s1-band',
+          light ? 'rgba(5, 150, 105, 0.12)' : 'rgba(16, 185, 129, 0.17)',
+        ),
+        s1Border: readCssToken(
+          '--pcg-s1-border',
+          light ? 'rgba(5, 150, 105, 0.42)' : 'rgba(52, 211, 153, 0.50)',
+        ),
+        s1Text: readCssToken('--pcg-s1-text', light ? '#047857' : '#6ee7b7'),
+        s2Band: readCssToken(
+          '--pcg-s2-band',
+          light ? 'rgba(109, 40, 217, 0.11)' : 'rgba(139, 92, 246, 0.18)',
+        ),
+        s2Border: readCssToken(
+          '--pcg-s2-border',
+          light ? 'rgba(109, 40, 217, 0.40)' : 'rgba(167, 139, 250, 0.50)',
+        ),
+        s2Text: readCssToken('--pcg-s2-text', light ? '#5b21b6' : '#ddd6fe'),
+        noiseBand: readCssToken(
+          '--pcg-noise-band',
+          light ? 'rgba(225, 29, 72, 0.085)' : 'rgba(244, 63, 94, 0.13)',
+        ),
+        noiseBorder: readCssToken(
+          '--pcg-noise-border',
+          light ? 'rgba(225, 29, 72, 0.56)' : 'rgba(251, 113, 133, 0.72)',
+        ),
+        noiseText: readCssToken('--pcg-noise-text', light ? '#be123c' : '#fda4af'),
+        noiseStroke: readCssToken('--pcg-noise-stroke', light ? '#e11d48' : '#fb7185'),
+        shannonStroke: readCssToken('--pcg-shannon-stroke', light ? '#059669' : '#34d399'),
+        shannonFill: readCssToken(
+          '--pcg-shannon-fill',
+          light ? 'rgba(5, 150, 105, 0.13)' : 'rgba(52, 211, 153, 0.16)',
+        ),
+        cursor: readCssToken('--pcg-cursor', light ? '#ea580c' : '#fb923c'),
+        badgeBg: light ? 'rgba(255, 241, 242, 0.92)' : 'rgba(28, 12, 22, 0.86)',
+      }
     }
 
     syncCanvasMetrics()
@@ -99,157 +368,454 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
     const applyBeatIndicators = (s1Level: number, s2Level: number) => {
       if (s1PillRef.current && s1DotRef.current) {
-        s1PillRef.current.style.transform = `scale(${(1 + s1Level * 0.075).toFixed(3)})`
-        s1DotRef.current.style.opacity = (0.35 + s1Level * 0.65).toFixed(3)
-        s1DotRef.current.style.transform = `scale(${(0.88 + s1Level * 0.42).toFixed(3)})`
+        s1PillRef.current.style.transform = `scale(${(1 + s1Level * 0.07).toFixed(3)})`
+        s1DotRef.current.style.opacity = (0.4 + s1Level * 0.6).toFixed(3)
+        s1DotRef.current.style.transform = `scale(${(0.9 + s1Level * 0.36).toFixed(3)})`
       }
       if (s2PillRef.current && s2DotRef.current) {
-        s2PillRef.current.style.transform = `scale(${(1 + s2Level * 0.075).toFixed(3)})`
-        s2DotRef.current.style.opacity = (0.35 + s2Level * 0.65).toFixed(3)
-        s2DotRef.current.style.transform = `scale(${(0.88 + s2Level * 0.42).toFixed(3)})`
+        s2PillRef.current.style.transform = `scale(${(1 + s2Level * 0.07).toFixed(3)})`
+        s2DotRef.current.style.opacity = (0.4 + s2Level * 0.6).toFixed(3)
+        s2DotRef.current.style.transform = `scale(${(0.9 + s2Level * 0.36).toFixed(3)})`
       }
     }
 
     const renderFrame = (now: number, advance: boolean) => {
-      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
-      lastTime = now
-
       if (advance) {
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
+        lastTime = now
         currentNoiseRef.current +=
           (targetNoiseRef.current - currentNoiseRef.current) * Math.min(1, dt * 8.5)
-        phaseRef.current += dt * 0.72
-      } else {
+        timeSecRef.current += dt * 0.78
+      } else if (isMotionDisabled()) {
         currentNoiseRef.current = targetNoiseRef.current
       }
 
-      const phase = phaseRef.current
-      const noise = currentNoiseRef.current
+      const tStart = timeSecRef.current
+      const tEnd = tStart + PCG_WINDOW_SEC
+      const rawMix = currentNoiseRef.current
+      const isRawSelected = modeRef.current === 'raw'
+      const segAlpha = isRawSelected ? Math.max(0, 1 - rawMix * 1.45) : Math.max(0, 1 - rawMix * 1.35)
+      const isMostlyFiltered = !isRawSelected && rawMix < 0.48
+      const currentLang = langRef.current
+
       const dpr = cachedDpr
       const width = cachedW
       const height = cachedH
       const step = sampleStep
 
+      const padL = 27
+      const padR = 8
+      const plotW = Math.max(120, width - padL - padR)
+      const pcgTop = 18
+      const pcgBottom = Math.round(height * 0.64)
+      const pcgMidY = (pcgTop + pcgBottom) * 0.5
+      const pcgAmp = (pcgBottom - pcgTop) * 0.45
+      const shannonTop = Math.round(height * 0.72)
+      const shannonBottom = height - 16
+      const shannonH = Math.max(22, shannonBottom - shannonTop)
+      const compactCanvas = width < 330
+
+      const timeToX = (sec: number) => padL + ((sec - tStart) / PCG_WINDOW_SEC) * plotW
+
+      // Enumerate visible beats inside [tStart, tEnd]
+      const s1Intervals: Array<[number, number]> = []
+      const s2Intervals: Array<[number, number]> = []
+      const noiseIntervals: Array<[number, number]> = []
+
+      const firstSuper = Math.floor(tStart / SUPER_PERIOD) - 1
+      const lastSuper = Math.ceil(tEnd / SUPER_PERIOD) + 1
+      for (let s = firstSuper; s <= lastSuper; s++) {
+        for (let mod = 0; mod < 4; mod++) {
+          const bStart = s * SUPER_PERIOD + BEAT_OFFSETS[mod]
+          if (mod !== 2) {
+            const s1a = bStart + S1_REL_START
+            const s1b = bStart + S1_REL_END
+            if (Math.min(tEnd, s1b) - Math.max(tStart, s1a) >= 0.02) {
+              s1Intervals.push([s1a, s1b])
+            }
+            const s2a = bStart + S2_REL_START
+            const s2b = bStart + S2_REL_END
+            if (Math.min(tEnd, s2b) - Math.max(tStart, s2a) >= 0.02) {
+              s2Intervals.push([s2a, s2b])
+            }
+          } else {
+            const na = bStart + NOISE_REL_START
+            const nb = bStart + NOISE_REL_END
+            if (Math.min(tEnd, nb) - Math.max(tStart, na) >= 0.03) {
+              noiseIntervals.push([na, nb])
+            }
+          }
+        }
+      }
+
       ctx.save()
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, width, height)
 
-      // Precision Oscilloscope Grid
-      ctx.strokeStyle = gridColor
+      // 1. Precision Clinical Grid (Upper PCG Track + Lower Shannon Sub-Track)
+      ctx.strokeStyle = tokens.grid
       ctx.lineWidth = 1
-      const midY = height * 0.5
       ctx.beginPath()
-      for (let gy = height / 4; gy < height; gy += height / 4) {
-        ctx.moveTo(0, gy)
-        ctx.lineTo(width, gy)
+      for (const gy of [pcgTop, pcgMidY, pcgBottom, shannonTop, shannonBottom]) {
+        ctx.moveTo(padL, gy)
+        ctx.lineTo(padL + plotW, gy)
       }
-      for (let gx = width / 8; gx < width; gx += width / 8) {
-        ctx.moveTo(gx, 0)
-        ctx.lineTo(gx, height)
+      for (let i = 0; i <= 8; i++) {
+        const gx = padL + (plotW * i) / 8
+        ctx.moveTo(gx, pcgTop)
+        ctx.lineTo(gx, pcgBottom)
+        if (i % 2 === 0) {
+          ctx.moveTo(gx, shannonTop)
+          ctx.lineTo(gx, shannonBottom)
+        }
       }
       ctx.stroke()
 
-      const isMostlyFiltered = noise < 0.48
-      const strokeColor = isMostlyFiltered ? waveStroke : waveRaw
-      const glowColor = isMostlyFiltered ? waveGlow : 'rgba(148, 163, 184, 0.24)'
-      const cyclesVisible = 2.45
-      const amp = height * 0.39
-      const scanMaxX = Math.max(24, width - 8)
-      const headT = cyclesVisible + phase
-      const headY = midY - samplePcg(headT, noise) * amp
+      // 2. Left Gutter Y-Axis Scale (+1 / 0 / -1 for Filtered DSP, +0.2 / 0 / -0.2 for Raw PCM16)
+      ctx.fillStyle = tokens.inkMuted
+      ctx.font = '500 9px "JetBrains Mono", monospace'
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'middle'
+      const yMaxLabel = isMostlyFiltered ? '+1' : '+.2'
+      const yMinLabel = isMostlyFiltered ? '-1' : '-.2'
+      ctx.fillText(yMaxLabel, padL - 4, pcgTop + 2)
+      ctx.fillText('0', padL - 4, pcgMidY)
+      ctx.fillText(yMinLabel, padL - 4, pcgBottom - 1)
+      ctx.fillText('1', padL - 4, shannonTop + 3)
+      ctx.fillText('0', padL - 4, shannonBottom - 1)
 
-      // Subtle Raw Under-Trace Ghost during DSP crossfade for visual depth
-      if (noise > 0.03 && noise < 0.97) {
+      // 3. Bottom Time-Axis Labels (0s .. 4s)
+      ctx.font = '500 9px "JetBrains Mono", monospace'
+      ctx.textBaseline = 'alphabetic'
+      for (let sec = 0; sec <= 4; sec++) {
+        const tx = padL + (plotW * sec) / 4
+        ctx.textAlign = sec === 0 ? 'left' : sec === 4 ? 'right' : 'center'
+        ctx.fillText(`${sec}s`, tx, height - 3)
+      }
+
+      // Clip plot viewport so scrolling bands, waveforms & labels stay razor-clean inside [padL, padL + plotW]
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(padL, 0, plotW, height - 13)
+      ctx.clip()
+
+      // 4. R9 Segmentation Overlays (S1 Bands, S2 Bands, and Suspected Noise Bounding Box)
+      if (segAlpha > 0.02) {
         ctx.save()
-        ctx.globalAlpha = 0.25 * (1 - Math.abs(noise - 0.5) * 1.4)
-        ctx.beginPath()
-        for (let x = 0; x <= scanMaxX; x += 2.5) {
-          const t = (x / scanMaxX) * cyclesVisible + phase
-          const y = midY - samplePcg(t, 1) * amp
-          if (x === 0) ctx.moveTo(x, y)
-          else ctx.lineTo(x, y)
+        ctx.globalAlpha = segAlpha
+
+        // 4a. Suspected Noise ('Nghi nhiễu' / 'Noise') Bounding Box spanning PCG + Shannon tracks
+        const noiseLabel = currentLang === 'vi' ? 'Nghi nhiễu' : 'Noise'
+        const fullNoiseBoxW = ((NOISE_REL_END - NOISE_REL_START) / PCG_WINDOW_SEC) * plotW
+        const drawnNoisePills: Array<[number, number]> = []
+
+        for (const [na, nb] of noiseIntervals) {
+          const x1 = Math.max(padL + 0.5, timeToX(na))
+          const x2 = Math.min(padL + plotW - 0.5, timeToX(nb))
+          const bw = x2 - x1
+          if (bw < 4) continue
+
+          const boxTop = pcgTop - 2
+          const boxH = shannonBottom - boxTop
+
+          drawRoundedRect(ctx, x1, boxTop, bw, boxH, 6)
+          ctx.fillStyle = tokens.noiseBand
+          ctx.fill()
+
+          ctx.save()
+          ctx.setLineDash([4, 3])
+          ctx.strokeStyle = tokens.noiseBorder
+          ctx.lineWidth = 1.15
+          ctx.stroke()
+          ctx.restore()
+
+          // Crisp Floating Header Capsule Badge (only when box is unclipped enough so edge clamp never intrudes on neighbor beats)
+          ctx.font = `700 ${compactCanvas ? '8px' : '9.5px'} "JetBrains Mono", monospace`
+          const textW = ctx.measureText(noiseLabel).width
+          const pillW = textW + (compactCanvas ? 8 : 12)
+          const minVisibleForPill = Math.min(pillW - 4, fullNoiseBoxW * 0.78)
+
+          if (bw >= minVisibleForPill) {
+            const pillH = 13.5
+            const visibleCenter = (x1 + x2) * 0.5
+            const pillX = Math.max(
+              padL + 2,
+              Math.min(padL + plotW - pillW - 2, visibleCenter - pillW * 0.5),
+            )
+            const pillY = 2.5
+            drawnNoisePills.push([pillX - 9, pillX + pillW + 9])
+
+            drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 6.5)
+            ctx.fillStyle = tokens.badgeBg
+            ctx.fill()
+            drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 6.5)
+            ctx.fillStyle = tokens.noiseBand
+            ctx.fill()
+            ctx.strokeStyle = tokens.noiseBorder
+            ctx.lineWidth = 1
+            ctx.stroke()
+
+            ctx.fillStyle = tokens.noiseText
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillText(noiseLabel, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.3)
+          }
         }
-        ctx.strokeStyle = waveRaw
-        ctx.lineWidth = 1.2
-        ctx.stroke()
+
+        // 4b. Clean S1 Vertical Highlight Bands + Floating 'S1' Labels
+        ctx.font = `700 ${compactCanvas ? '9.5px' : '10px'} "JetBrains Mono", monospace`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        for (const [s1a, s1b] of s1Intervals) {
+          const rawX1 = timeToX(s1a)
+          const rawX2 = timeToX(s1b)
+          const x1 = Math.max(padL, rawX1)
+          const x2 = Math.min(padL + plotW, rawX2)
+          const bw = x2 - x1
+          if (bw < 2) continue
+
+          drawRoundedRect(ctx, x1, pcgTop, bw, pcgBottom - pcgTop, 4)
+          ctx.fillStyle = tokens.s1Band
+          ctx.fill()
+
+          ctx.strokeStyle = tokens.s1Border
+          ctx.lineWidth = 1.15
+          ctx.beginPath()
+          ctx.moveTo(x1 + 1, pcgTop + 0.5)
+          ctx.lineTo(x2 - 1, pcgTop + 0.5)
+          ctx.moveTo(x1 + 1, pcgBottom - 0.5)
+          ctx.lineTo(x2 - 1, pcgBottom - 0.5)
+          ctx.stroke()
+
+          const cx = (rawX1 + rawX2) * 0.5
+          if (
+            cx >= padL + 7 &&
+            cx <= padL + plotW - 7 &&
+            !drawnNoisePills.some(([a, b]) => cx >= a && cx <= b)
+          ) {
+            ctx.fillStyle = tokens.s1Text
+            ctx.fillText('S1', cx, 9.5)
+          }
+        }
+
+        // 4c. Clean S2 Vertical Highlight Bands + Floating 'S2' Labels
+        for (const [s2a, s2b] of s2Intervals) {
+          const rawX1 = timeToX(s2a)
+          const rawX2 = timeToX(s2b)
+          const x1 = Math.max(padL, rawX1)
+          const x2 = Math.min(padL + plotW, rawX2)
+          const bw = x2 - x1
+          if (bw < 2) continue
+
+          drawRoundedRect(ctx, x1, pcgTop, bw, pcgBottom - pcgTop, 4)
+          ctx.fillStyle = tokens.s2Band
+          ctx.fill()
+
+          ctx.strokeStyle = tokens.s2Border
+          ctx.lineWidth = 1.15
+          ctx.beginPath()
+          ctx.moveTo(x1 + 1, pcgTop + 0.5)
+          ctx.lineTo(x2 - 1, pcgTop + 0.5)
+          ctx.moveTo(x1 + 1, pcgBottom - 0.5)
+          ctx.lineTo(x2 - 1, pcgBottom - 0.5)
+          ctx.stroke()
+
+          const cx = (rawX1 + rawX2) * 0.5
+          if (
+            cx >= padL + 7 &&
+            cx <= padL + plotW - 7 &&
+            !drawnNoisePills.some(([a, b]) => cx >= a && cx <= b)
+          ) {
+            ctx.fillStyle = tokens.s2Text
+            ctx.fillText('S2', cx, 9.5)
+          }
+        }
+
         ctx.restore()
       }
 
-      // Main Waveform Path + Soft Outer Glow
-      ctx.beginPath()
-      let lastX = 0
-      for (let x = 0; x <= scanMaxX; x += step) {
-        const t = (x / scanMaxX) * cyclesVisible + phase
-        const y = midY - samplePcg(t, noise) * amp
-        if (x === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        lastX = x
+      // 5. Upper Track Waveform: PCG 25-400 Hz (or Raw WAV PCM16)
+      const mainStroke = isMostlyFiltered ? tokens.waveStroke : tokens.waveRaw
+      const mainGlow = isMostlyFiltered ? tokens.waveGlow : 'rgba(148, 163, 184, 0.22)'
+
+      const tracePcgPath = () => {
+        ctx.beginPath()
+        let lastX = padL
+        for (let px = padL; px <= padL + plotW; px += step) {
+          const sec = tStart + ((px - padL) / plotW) * PCG_WINDOW_SEC
+          const y = pcgMidY - sampleClinicalPcg(sec, rawMix) * pcgAmp
+          if (px === padL) ctx.moveTo(px, y)
+          else ctx.lineTo(px, y)
+          lastX = px
+        }
+        if (lastX < padL + plotW) {
+          const endY = pcgMidY - sampleClinicalPcg(tEnd, rawMix) * pcgAmp
+          ctx.lineTo(padL + plotW, endY)
+        }
       }
-      if (lastX < scanMaxX) {
-        ctx.lineTo(scanMaxX, headY)
-      }
-      ctx.strokeStyle = glowColor
-      ctx.lineWidth = 5.2
+
+      tracePcgPath()
+      ctx.strokeStyle = mainGlow
+      ctx.lineWidth = 4.6
       ctx.lineJoin = 'round'
       ctx.lineCap = 'round'
       ctx.stroke()
 
-      ctx.strokeStyle = strokeColor
-      ctx.lineWidth = 2.0
+      ctx.strokeStyle = mainStroke
+      ctx.lineWidth = 1.85
       ctx.stroke()
 
-      // Soft Luminous Comet Trail Leading Into Trace Head Orb
-      const trailStart = Math.max(0, scanMaxX - 50)
-      const trailGrad = ctx.createLinearGradient(trailStart, 0, scanMaxX, 0)
-      trailGrad.addColorStop(0, 'rgba(255, 255, 255, 0)')
-      trailGrad.addColorStop(1, 'rgba(255, 255, 255, 0.68)')
+      // Highlight Waveform Segments Inside 'Nghi nhiễu' Boxes in Rose-Coral Stroke
+      if (segAlpha > 0.08 && noiseIntervals.length > 0) {
+        for (const [na, nb] of noiseIntervals) {
+          const nx1 = Math.max(padL, timeToX(na))
+          const nx2 = Math.min(padL + plotW, timeToX(nb))
+          if (nx2 - nx1 < 2) continue
+          ctx.save()
+          ctx.globalAlpha = segAlpha
+          ctx.beginPath()
+          ctx.rect(nx1, pcgTop - 2, nx2 - nx1, pcgBottom - pcgTop + 4)
+          ctx.clip()
+          tracePcgPath()
+          ctx.strokeStyle = tokens.noiseStroke
+          ctx.lineWidth = 1.95
+          ctx.lineJoin = 'round'
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+
+      // 6. Lower Sub-Track: Normalized Shannon Energy (0-1) Curve & Area Fill
       ctx.beginPath()
-      let lastTrailX = trailStart
-      for (let x = trailStart; x <= scanMaxX; x += step) {
-        const t = (x / scanMaxX) * cyclesVisible + phase
-        const y = midY - samplePcg(t, noise) * amp
-        if (x === trailStart) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        lastTrailX = x
+      ctx.moveTo(padL, shannonBottom)
+      const shannonPts: Array<[number, number]> = []
+      const shannonStep = step * 1.25
+      let lastSx = padL
+      for (let px = padL; px <= padL + plotW; px += shannonStep) {
+        const sec = tStart + ((px - padL) / plotW) * PCG_WINDOW_SEC
+        const eVal = sampleNormalizedShannon(sec, rawMix)
+        const sy = shannonBottom - eVal * shannonH
+        shannonPts.push([px, sy])
+        ctx.lineTo(px, sy)
+        lastSx = px
       }
-      if (lastTrailX < scanMaxX) {
-        ctx.lineTo(scanMaxX, headY)
+      if (lastSx < padL + plotW) {
+        const endE = sampleNormalizedShannon(tEnd, rawMix)
+        const endSy = shannonBottom - endE * shannonH
+        shannonPts.push([padL + plotW, endSy])
+        ctx.lineTo(padL + plotW, endSy)
       }
-      ctx.strokeStyle = trailGrad
-      ctx.lineWidth = 2.3
-      ctx.lineJoin = 'round'
-      ctx.lineCap = 'round'
-      ctx.stroke()
+      ctx.lineTo(padL + plotW, shannonBottom)
+      ctx.closePath()
+      ctx.fillStyle = tokens.shannonFill
+      ctx.fill()
 
-      // Glowing Trace Head Orb
+      if (shannonPts.length > 1) {
+        ctx.beginPath()
+        ctx.moveTo(shannonPts[0][0], shannonPts[0][1])
+        for (let i = 1; i < shannonPts.length; i++) {
+          ctx.lineTo(shannonPts[i][0], shannonPts[i][1])
+        }
+        ctx.strokeStyle = tokens.shannonStroke
+        ctx.lineWidth = 1.5
+        ctx.lineJoin = 'round'
+        ctx.stroke()
+      }
+
+      // Sub-track micro-caption 'Shannon (0-1)'
+      ctx.font = '600 8.5px "JetBrains Mono", monospace'
+      ctx.fillStyle = tokens.inkMuted
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'top'
+      ctx.fillText('Shannon (0–1)', padL + 4, shannonTop + 2)
+
+      // 7. Vertical Inspection Playhead Cursor at 62% of 4.0s Frame
+      const cursorRatio = 0.62
+      const cursorX = padL + plotW * cursorRatio
+      const cursorTime = tStart + PCG_WINDOW_SEC * cursorRatio
+      const cursorPcgY = pcgMidY - sampleClinicalPcg(cursorTime, rawMix) * pcgAmp
+      const cursorShannonY =
+        shannonBottom - sampleNormalizedShannon(cursorTime, rawMix) * shannonH
+
       ctx.save()
+      ctx.strokeStyle = tokens.cursor
+      ctx.lineWidth = 1.45
+      ctx.beginPath()
+      ctx.moveTo(cursorX, pcgTop - 2)
+      ctx.lineTo(cursorX, shannonBottom)
+      ctx.stroke()
+
+      // Playhead Cursor Glowing Orb on PCG Waveform + Sub-dot on Shannon Envelope
       ctx.globalAlpha = 0.28
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 7.4, 0, Math.PI * 2)
-      ctx.fillStyle = strokeColor
-      ctx.fill()
-      ctx.restore()
-
-      ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 3.3, 0, Math.PI * 2)
-      ctx.fillStyle = strokeColor
+      ctx.arc(cursorX, cursorPcgY, 6.6, 0, Math.PI * 2)
+      ctx.fillStyle = tokens.cursor
       ctx.fill()
 
+      ctx.globalAlpha = 1
       ctx.beginPath()
-      ctx.arc(scanMaxX, headY, 1.3, 0, Math.PI * 2)
+      ctx.arc(cursorX, cursorPcgY, 3.3, 0, Math.PI * 2)
+      ctx.fillStyle = tokens.cursor
+      ctx.fill()
+
+      ctx.beginPath()
+      ctx.arc(cursorX, cursorPcgY, 1.25, 0, Math.PI * 2)
       ctx.fillStyle = '#ffffff'
       ctx.fill()
 
+      ctx.beginPath()
+      ctx.arc(cursorX, cursorShannonY, 2.2, 0, Math.PI * 2)
+      ctx.fillStyle = tokens.cursor
+      ctx.fill()
       ctx.restore()
 
-      // Live S1 / S2 Beat Envelope Pulse at Scan Head
-      const headCycle = ((headT % 1) + 1) % 1
-      const s1Pulse = advance
-        ? Math.exp(-Math.pow(circularCycleDistance(headCycle, 0.18) / 0.06, 2))
-        : 0.25
-      const s2Pulse = advance
-        ? Math.exp(-Math.pow(circularCycleDistance(headCycle, 0.46) / 0.05, 2))
-        : 0.25
-      applyBeatIndicators(s1Pulse, s2Pulse)
+      ctx.restore() // end plot clip
+      ctx.restore() // end DPR scale
+
+      // 8. Discrete Cursor Zone, Valid BPM-S1 & Dataset Sync (Zero 60fps React Re-render Thrashing!)
+      const nextTel = computeValidCursorTelemetry(cursorTime, isRawSelected)
+      const motionOn = !isMotionDisabled()
+      applyBeatIndicators(
+        motionOn ? nextTel.s1Pulse : 0.22,
+        motionOn ? nextTel.s2Pulse : 0.22,
+      )
+
+      const s1Count = isRawSelected ? 0 : s1Intervals.length
+      const s2Count = isRawSelected ? 0 : s2Intervals.length
+      const noiseCount = isRawSelected ? 0 : noiseIntervals.length
+      const bpmAttr = isRawSelected ? '--' : String(nextTel.bpm)
+
+      const ds = lastDatasetRef.current
+      if (ds.zone !== nextTel.zone) {
+        ds.zone = nextTel.zone
+        canvas.dataset.pcgZone = nextTel.zone
+      }
+      if (ds.bpm !== bpmAttr) {
+        ds.bpm = bpmAttr
+        canvas.dataset.pcgBpm = bpmAttr
+      }
+      if (ds.s1 !== s1Count) {
+        ds.s1 = s1Count
+        canvas.dataset.pcgS1Count = String(s1Count)
+      }
+      if (ds.s2 !== s2Count) {
+        ds.s2 = s2Count
+        canvas.dataset.pcgS2Count = String(s2Count)
+      }
+      if (ds.noise !== noiseCount) {
+        ds.noise = noiseCount
+        canvas.dataset.pcgNoiseCount = String(noiseCount)
+      }
+
+      const prevTel = lastTelemetryRef.current
+      if (prevTel.zone !== nextTel.zone || prevTel.bpm !== nextTel.bpm) {
+        lastTelemetryRef.current = { zone: nextTel.zone, bpm: nextTel.bpm }
+        setTelemetry({ zone: nextTel.zone, bpm: nextTel.bpm })
+      }
+    }
+
+    repaintNowRef.current = () => {
+      renderFrame(performance.now(), false)
     }
 
     const stopLoop = () => {
@@ -262,6 +828,12 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     const tick = (now: number) => {
       rafId = 0
       if (!isVisible) return
+      if (isThemeTransitioning()) {
+        // Freeze live-DOM canvas mutations during 440ms ViewTransition wave so GPU caches static texture at 60+ FPS
+        lastTime = now
+        rafId = window.requestAnimationFrame(tick)
+        return
+      }
       if (isMotionDisabled()) {
         renderFrame(now, false)
         return
@@ -282,6 +854,13 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       }
     }
 
+    // Synchronous single-frame repaint inside document.startViewTransition before GPU texture capture
+    const onSyncTheme = () => {
+      syncThemeColors()
+      renderFrame(performance.now(), false)
+    }
+    window.addEventListener('ngb-theme-sync', onSyncTheme)
+
     renderFrame(performance.now(), false)
     startLoopIfEligible()
 
@@ -301,12 +880,13 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
             syncCanvasMetrics()
-            if (!rafId) renderFrame(performance.now(), false)
+            if (!rafId && !isThemeTransitioning()) renderFrame(performance.now(), false)
           })
         : null
     ro?.observe(canvas)
 
     const mo = new MutationObserver(() => {
+      if (isThemeTransitioning()) return
       syncThemeColors()
       if (isMotionDisabled()) {
         stopLoop()
@@ -318,10 +898,12 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     })
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-motion'],
+      attributeFilter: ['data-theme', 'data-motion', 'data-theme-transitioning'],
     })
 
     return () => {
+      repaintNowRef.current = null
+      window.removeEventListener('ngb-theme-sync', onSyncTheme)
       ro?.disconnect()
       io.disconnect()
       mo.disconnect()
@@ -329,14 +911,105 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     }
   }, [])
 
+  const effectiveZone: PcgCursorZone = mode === 'raw' ? 'raw' : telemetry.zone
+
+  const cursorMainText =
+    effectiveZone === 's1'
+      ? lang === 'vi'
+        ? 'S1 đang phát'
+        : 'S1 Detected'
+      : effectiveZone === 's2'
+        ? lang === 'vi'
+          ? 'S2 đang phát'
+          : 'S2 Detected'
+        : effectiveZone === 'noise'
+          ? lang === 'vi'
+            ? 'Đoạn nghi nhiễu'
+            : 'Suspected Noise'
+          : effectiveZone === 'raw'
+            ? lang === 'vi'
+              ? 'WAV gốc PCM16'
+              : 'Raw WAV PCM16'
+            : lang === 'vi'
+              ? 'Chu kỳ tim sạch'
+              : 'Clean Cardiac Cycle'
+
+  const cursorSubText =
+    effectiveZone === 's1'
+      ? lang === 'vi'
+        ? 'Tiếng tim đầu · R9'
+        : '1st heart sound · R9'
+      : effectiveZone === 's2'
+        ? lang === 'vi'
+          ? 'Tiếng tim hai · R9'
+          : '2nd heart sound · R9'
+        : effectiveZone === 'noise'
+          ? lang === 'vi'
+            ? 'Loại khỏi tính BPM'
+            : 'Excluded from BPM'
+          : effectiveZone === 'raw'
+            ? lang === 'vi'
+              ? 'Không gắn nhãn S1/S2'
+              : 'Unlabeled raw audio'
+            : lang === 'vi'
+              ? 'Lọc dải 25–400 Hz'
+              : '25–400 Hz passband'
+
+  const cursorCardStyle =
+    effectiveZone === 's1'
+      ? {
+          borderColor: 'var(--pcg-s1-border, rgba(52, 211, 153, 0.45))',
+          backgroundColor: 'var(--pcg-s1-band, rgba(16, 185, 129, 0.14))',
+        }
+      : effectiveZone === 's2'
+        ? {
+            borderColor: 'var(--pcg-s2-border, rgba(167, 139, 250, 0.45))',
+            backgroundColor: 'var(--pcg-s2-band, rgba(139, 92, 246, 0.14))',
+          }
+        : effectiveZone === 'noise'
+          ? {
+              borderColor: 'var(--pcg-noise-border, rgba(251, 113, 133, 0.60))',
+              backgroundColor: 'var(--pcg-noise-band, rgba(244, 63, 94, 0.12))',
+            }
+          : undefined
+
+  const cursorTitleStyle =
+    effectiveZone === 's1'
+      ? { color: 'var(--pcg-s1-text, var(--telemetry-emerald))' }
+      : effectiveZone === 's2'
+        ? { color: 'var(--pcg-s2-text, var(--accent-text))' }
+        : effectiveZone === 'noise'
+          ? { color: 'var(--pcg-noise-text, #fb7185)' }
+          : undefined
+
+  const bpmSubText =
+    mode === 'raw'
+      ? lang === 'vi'
+        ? 'Bật lọc DSP để đo'
+        : 'Enable DSP mode'
+      : effectiveZone === 'noise'
+        ? lang === 'vi'
+          ? 'Giữ số · Bỏ đoạn nhiễu'
+          : 'Held · Noise excluded'
+        : lang === 'vi'
+          ? 'Chu kỳ S1–S1 hợp lệ'
+          : 'Valid S1–S1 cycles'
+
   return (
-    <div ref={containerRef} className="min-w-0">
+    <div ref={containerRef} data-testid="shcare-pcg-monitor" className="min-w-0">
       <LiquidGlassCard className="rounded-[24px] p-3.5 sm:p-5">
+        {/* A. Clinical Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
             <Beacon pulse />
             <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs">
               PCG · 16 kHz I2S
+            </span>
+            <span
+              data-testid="pcg-passband-tag"
+              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] tabular-nums"
+            >
+              {mode === 'filtered' ? '25–400 Hz · 4s' : 'WAV PCM16 · 4s'}
             </span>
           </div>
 
@@ -345,8 +1018,8 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
               id="shcare-pcg-pill"
               label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
               items={[
-                { id: 'raw', label: lang === 'vi' ? 'Tín hiệu thô' : 'Raw' },
-                { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered (DSP)' },
+                { id: 'raw', label: lang === 'vi' ? 'Tín hiệu gốc' : 'Raw PCM16' },
+                { id: 'filtered', label: lang === 'vi' ? 'Đã lọc DSP' : 'Filtered DSP' },
               ]}
               value={mode}
               onChange={setMode}
@@ -355,53 +1028,133 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
           </div>
         </div>
 
+        {/* B. Two-Track 4.0s Clinical Oscilloscope Canvas (PCG 25-400 Hz + Shannon 0-1) */}
         <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2 sm:mt-3.5">
           <canvas
             ref={canvasRef}
-            className="block h-[108px] w-full sm:h-[112px]"
+            data-testid="shcare-pcg-canvas"
+            className="block h-[168px] w-full sm:h-[182px]"
             role="img"
             aria-label={
               mode === 'filtered'
                 ? lang === 'vi'
-                  ? 'Minh họa PCG 16 kHz đã lọc DSP với đỉnh âm S1 và S2'
-                  : 'Illustrative 16 kHz DSP-filtered PCG waveform highlighting S1 and S2'
+                  ? 'Tâm thanh đồ Shcare 25 đến 400 Hz khung 4 giây với phân đoạn S1, S2, vùng nghi nhiễu và năng lượng Shannon 0 đến 1'
+                  : 'Shcare 25 to 400 Hz 4-second PCG waveform with S1, S2 segmentation, suspected noise region, and normalized Shannon energy'
                 : lang === 'vi'
-                  ? 'Minh họa tín hiệu PCG thô 16 kHz trước khi lọc nhiễu'
-                  : 'Illustrative 16 kHz raw I2S PCG signal before bandpass denoising'
+                  ? 'Tín hiệu WAV gốc PCM16 16 kHz chưa gắn nhãn phân đoạn S1 S2'
+                  : 'Unlabeled 16 kHz raw WAV PCM16 heart-sound waveform before bandpass filtering'
             }
           />
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+        {/* C. Live Playhead Telemetry & Simulated Valid-Cycle BPM-S1 Readout Cards */}
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          <div
+            data-testid="pcg-cursor-status"
+            style={cursorCardStyle}
+            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-2 transition-colors duration-200"
+          >
+            <p className="font-mono text-[9.5px] tracking-wider text-[var(--ink-muted)] uppercase">
+              {lang === 'vi' ? 'Tại con trỏ' : 'At Cursor'}
+            </p>
+            <p
+              style={cursorTitleStyle}
+              className="mt-0.5 truncate text-[12px] leading-tight font-bold text-[var(--ink-primary)] sm:text-[12.5px]"
+            >
+              {cursorMainText}
+            </p>
+            <p className="mt-0.5 truncate text-[10.5px] leading-snug text-[var(--ink-muted)]">
+              {cursorSubText}
+            </p>
+          </div>
+
+          <div
+            data-testid="pcg-bpm-readout"
+            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-2"
+          >
+            <p className="font-mono text-[9.5px] tracking-wider text-[var(--ink-muted)] uppercase">
+              {lang === 'vi' ? 'Nhịp tim mô phỏng' : 'Simulated BPM-S1'}
+            </p>
+            <p className="mt-0.5 font-mono text-[13.5px] leading-tight font-extrabold text-[var(--ink-primary)] tabular-nums sm:text-[15px]">
+              {mode === 'raw' ? '— BPM' : `${telemetry.bpm} BPM`}
+            </p>
+            <p
+              style={
+                mode === 'filtered' && effectiveZone === 'noise'
+                  ? { color: 'var(--pcg-noise-text, #fb7185)' }
+                  : undefined
+              }
+              className="mt-0.5 truncate text-[10.5px] leading-snug font-medium text-[var(--ink-muted)]"
+            >
+              {bpmSubText}
+            </p>
+          </div>
+        </div>
+
+        {/* D. Clinical Segmentation Legend Strip */}
+        <div
+          data-testid="pcg-legend-strip"
+          className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] text-[var(--ink-muted)]"
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
               ref={s1PillRef}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--accent-text)] tabular-nums will-change-transform"
+              style={{
+                borderColor: 'var(--pcg-s1-border, rgba(52, 211, 153, 0.50))',
+                backgroundColor: 'var(--pcg-s1-band, rgba(16, 185, 129, 0.16))',
+                color: 'var(--pcg-s1-text, var(--telemetry-emerald))',
+              }}
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums will-change-transform"
             >
               <span
                 ref={s1DotRef}
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-[var(--accent-primary)]"
+                className="size-1.5 rounded-full bg-[var(--telemetry-emerald)]"
               />
               S1
             </span>
+
             <span
               ref={s2PillRef}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--telemetry-emerald-border)] bg-[var(--telemetry-emerald-soft)] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[var(--telemetry-emerald)] tabular-nums will-change-transform"
+              style={{
+                borderColor: 'var(--pcg-s2-border, rgba(167, 139, 250, 0.50))',
+                backgroundColor: 'var(--pcg-s2-band, rgba(139, 92, 246, 0.16))',
+                color: 'var(--pcg-s2-text, var(--accent-text))',
+              }}
+              className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums will-change-transform"
             >
               <span
                 ref={s2DotRef}
                 aria-hidden="true"
-                className="size-1.5 rounded-full bg-[var(--telemetry-emerald)]"
+                style={{ backgroundColor: 'var(--pcg-s2-text, #a78bfa)' }}
+                className="size-1.5 rounded-full"
               />
               S2
             </span>
-            <span className="ml-0.5 text-[11.5px] sm:ml-1 sm:text-xs">
-              {lang === 'vi' ? 'Dạng sóng minh họa lọc DSP' : 'Illustrative DSP waveform'}
+
+            <span
+              style={{
+                borderColor: 'var(--pcg-noise-border, rgba(251, 113, 133, 0.65))',
+                backgroundColor: 'var(--pcg-noise-band, rgba(244, 63, 94, 0.13))',
+                color: 'var(--pcg-noise-text, #fb7185)',
+              }}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 font-mono text-[10px] font-bold"
+            >
+              {lang === 'vi' ? 'Nghi nhiễu' : 'Noise'}
+            </span>
+
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-secondary)]">
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: 'var(--pcg-shannon-stroke, #34d399)' }}
+                className="h-[2px] w-2.5 rounded-full"
+              />
+              Shannon 0–1
             </span>
           </div>
-          <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--accent-text)] sm:text-xs">
-            {mode === 'filtered' ? 'Bandpass ON' : 'RAW I2S'}
+
+          <span className="font-mono text-[10.5px] font-semibold text-[var(--accent-text)] tabular-nums">
+            {mode === 'filtered' ? 'BiGRU-HSMM · R9' : 'RAW 16 kHz I2S'}
           </span>
         </div>
       </LiquidGlassCard>
@@ -481,9 +1234,9 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     syncThemeColors()
 
     const renderFrame = (now: number, advance: boolean) => {
-      const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
-      lastTime = now
       if (advance) {
+        const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05)
+        lastTime = now
         phaseRef.current += dt * 0.85
       }
 
@@ -573,6 +1326,11 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     const tick = (now: number) => {
       rafId = 0
       if (!isVisible) return
+      if (isThemeTransitioning()) {
+        lastTime = now
+        rafId = window.requestAnimationFrame(tick)
+        return
+      }
       if (isMotionDisabled()) {
         renderFrame(now, false)
         return
@@ -593,6 +1351,13 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
       }
     }
 
+    // Synchronous single-frame repaint inside document.startViewTransition before GPU texture capture
+    const onSyncTheme = () => {
+      syncThemeColors()
+      renderFrame(performance.now(), false)
+    }
+    window.addEventListener('ngb-theme-sync', onSyncTheme)
+
     renderFrame(performance.now(), false)
     startLoopIfEligible()
 
@@ -612,12 +1377,13 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
             syncCanvasMetrics()
-            if (!rafId) renderFrame(performance.now(), false)
+            if (!rafId && !isThemeTransitioning()) renderFrame(performance.now(), false)
           })
         : null
     ro?.observe(canvas)
 
     const mo = new MutationObserver(() => {
+      if (isThemeTransitioning()) return
       syncThemeColors()
       if (isMotionDisabled()) {
         stopLoop()
@@ -629,10 +1395,11 @@ export function Healthy365MicroMonitor({ lang }: { lang: Lang }) {
     })
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-motion'],
+      attributeFilter: ['data-theme', 'data-motion', 'data-theme-transitioning'],
     })
 
     return () => {
+      window.removeEventListener('ngb-theme-sync', onSyncTheme)
       ro?.disconnect()
       io.disconnect()
       mo.disconnect()
@@ -1119,6 +1886,11 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
     const tick = (now: number) => {
       rafId = 0
       if (!isVisible) return
+      if (isThemeTransitioning()) {
+        lastTime = now
+        rafId = window.requestAnimationFrame(tick)
+        return
+      }
       if (isMotionDisabled()) {
         applySceneAtTime(PHASE_GLIDE_END)
         return
@@ -1167,6 +1939,7 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
     io.observe(container)
 
     const mo = new MutationObserver(() => {
+      if (isThemeTransitioning()) return
       if (isMotionDisabled()) {
         stopLoop()
         applySceneAtTime(PHASE_GLIDE_END)
@@ -1176,7 +1949,7 @@ export function MazeSolverMicroGrid({ lang }: { lang: Lang }) {
     })
     mo.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-theme', 'data-motion'],
+      attributeFilter: ['data-theme', 'data-motion', 'data-theme-transitioning'],
     })
 
     return () => {

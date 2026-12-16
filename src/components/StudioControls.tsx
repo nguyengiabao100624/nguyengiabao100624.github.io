@@ -449,7 +449,7 @@ export function StudioHeader({
   pillLang?: Lang
   setLang: (lang: Lang) => void
   theme: Theme
-  toggleTheme: () => void
+  toggleTheme: (origin?: MouseEvent<HTMLButtonElement>) => void
   active: string
 }) {
   const [open, setOpen] = useState(false)
@@ -471,7 +471,94 @@ export function StudioHeader({
   const lockTimerRef = useRef<number | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const first = useRef<HTMLAnchorElement>(null)
+  const themeBtnRef = useRef<HTMLButtonElement>(null)
+  const themeRingRef = useRef<HTMLSpanElement>(null)
+  const themeIconRef = useRef<HTMLSpanElement>(null)
+  const themeBtnAnimRef = useRef<Animation | null>(null)
+  const themeRingAnimRef = useRef<Animation | null>(null)
+  const themeIconAnimRef = useRef<Animation | null>(null)
   const motionOff = isMotionDisabled()
+
+  useEffect(() => {
+    return () => {
+      themeBtnAnimRef.current?.cancel()
+      themeRingAnimRef.current?.cancel()
+      themeIconAnimRef.current?.cancel()
+    }
+  }, [])
+
+  const handleThemeToggleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    // Pass event first so useTheme reads the exact unscaled button center (cx, cy)
+    toggleTheme(event)
+
+    themeBtnAnimRef.current?.cancel()
+    themeRingAnimRef.current?.cancel()
+    themeIconAnimRef.current?.cancel()
+    themeBtnAnimRef.current = null
+    themeRingAnimRef.current = null
+    themeIconAnimRef.current = null
+
+    if (isMotionDisabled()) return
+
+    const btnEl = themeBtnRef.current
+    const ringEl = themeRingRef.current
+    const iconEl = themeIconRef.current
+
+    if (btnEl && typeof btnEl.animate === 'function') {
+      try {
+        themeBtnAnimRef.current = btnEl.animate(
+          [
+            { transform: 'scale(1)', offset: 0 },
+            { transform: 'scale(0.88)', offset: 0.22 },
+            { transform: 'scale(1.08)', offset: 0.62 },
+            { transform: 'scale(1)', offset: 1 },
+          ],
+          {
+            duration: 380,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+        )
+      } catch {
+        // ignore if WAAPI unavailable
+      }
+    }
+
+    if (ringEl && typeof ringEl.animate === 'function') {
+      try {
+        themeRingAnimRef.current = ringEl.animate(
+          [
+            { opacity: 0.15, transform: 'scale(0.76)', offset: 0 },
+            { opacity: 0.9, transform: 'scale(1.02)', offset: 0.34 },
+            { opacity: 0, transform: 'scale(1.18)', offset: 1 },
+          ],
+          {
+            duration: 380,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+        )
+      } catch {
+        // ignore if WAAPI unavailable
+      }
+    }
+
+    if (iconEl && typeof iconEl.animate === 'function') {
+      try {
+        themeIconAnimRef.current = iconEl.animate(
+          [
+            { opacity: 0.45, transform: 'rotate(-56deg) scale(0.72)', offset: 0 },
+            { opacity: 1, transform: 'rotate(5deg) scale(1.06)', offset: 0.66 },
+            { opacity: 1, transform: 'rotate(0deg) scale(1)', offset: 1 },
+          ],
+          {
+            duration: 390,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          },
+        )
+      } catch {
+        // ignore if WAAPI unavailable
+      }
+    }
+  }
 
   // Zero-reflow passive scroll progress & morphing hysteresis (zero Framer Motion useScroll overhead)
   useEffect(() => {
@@ -730,24 +817,30 @@ export function StudioHeader({
             compact
           />
           <button
+            ref={themeBtnRef}
             type="button"
             data-testid="theme-toggle"
-            className="btn-liquid-glass grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.93] sm:size-10"
-            onClick={toggleTheme}
+            className="btn-liquid-glass relative grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.93] sm:size-10"
+            onClick={handleThemeToggleClick}
             aria-label={(theme === 'dark' ? UI_COPY.toggleThemeLight : UI_COPY.toggleThemeDark)[lang]}
           >
-            <motion.span
-              key={theme}
-              initial={motionOff ? false : { rotate: -48, scale: 0.72, opacity: 0.3 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-            >
+            <span
+              ref={themeRingRef}
+              aria-hidden="true"
+              style={{
+                opacity: 0,
+                background:
+                  'radial-gradient(circle at 50% 30%, rgba(255,255,255,0.72) 0%, rgba(125,211,252,0.34) 52%, transparent 78%)',
+              }}
+              className="pointer-events-none absolute inset-[1px] rounded-full border border-sky-300/75"
+            />
+            <span ref={themeIconRef} className="relative z-10 grid place-items-center">
               {theme === 'dark' ? (
                 <Sun size={16} strokeWidth={1.7} />
               ) : (
                 <Moon size={16} strokeWidth={1.7} />
               )}
-            </motion.span>
+            </span>
           </button>
           <button
             ref={trigger}
