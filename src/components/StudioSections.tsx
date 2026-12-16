@@ -631,24 +631,29 @@ export function StudioProjects({
           </div>
         </Reveal>
 
-        <div className="mt-7 grid items-start gap-6 sm:mt-8 sm:gap-7 lg:grid-cols-12 xl:gap-9">
-          {/* Left 7 Cols — 5-Tab Liquid Glass Hardware Exhibition Stage */}
-          <Reveal delay={0.05} className="min-w-0 lg:col-span-7">
-            <div className="w-full min-w-0 max-w-full">
-              <Segments
-                id="hardware-views"
-                label={lang === 'vi' ? 'Góc nhìn phần cứng' : 'Hardware views'}
-                items={gallery.map((item) => ({ id: item.id, label: item.shortLabel[lang] }))}
-                value={photoState.id}
-                onChange={handlePhotoChange}
-              />
-            </div>
+        <div className="mt-7 grid items-start gap-5 sm:mt-8 sm:gap-6 lg:grid-cols-12 lg:items-stretch xl:gap-7">
+          {/* Left 7 Cols — Unified Flush-Bezel 5-Tab Liquid Glass Hardware Exhibition Stage */}
+          <Reveal delay={0.05} className="flex min-w-0 flex-col lg:col-span-7">
+            <figure className="flex flex-1 flex-col">
+              <LiquidGlassCard
+                data-testid="shcare-left-stage-card"
+                className="flex flex-1 flex-col rounded-[24px] sm:rounded-[26px] [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col"
+                interactive={false}
+                tilt={false}
+              >
+                <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
+                  <div className="w-full min-w-0 max-w-full">
+                    <Segments
+                      id="hardware-views"
+                      label={lang === 'vi' ? 'Góc nhìn phần cứng' : 'Hardware views'}
+                      items={gallery.map((item) => ({ id: item.id, label: item.shortLabel[lang] }))}
+                      value={photoState.id}
+                      onChange={handlePhotoChange}
+                    />
+                  </div>
 
-            <figure className="mt-3.5 sm:mt-4">
-              <LiquidGlassCard className="rounded-[24px] sm:rounded-[26px]" interactive={false} tilt={false}>
-                <div className="p-2 sm:p-3">
                   <div
-                    className={`group/stage relative aspect-[16/11] min-h-[225px] w-full overflow-hidden rounded-[16px] border border-[var(--border-subtle)] transition-colors duration-350 sm:aspect-auto sm:min-h-[410px] sm:rounded-[18px] lg:min-h-[455px] ${
+                    className={`group/stage relative mt-2.5 aspect-[16/11] min-h-[225px] w-full flex-1 overflow-hidden rounded-[16px] border border-[var(--border-subtle)] transition-colors duration-350 sm:mt-3 sm:aspect-auto sm:min-h-[380px] sm:rounded-[18px] lg:min-h-[410px] ${
                       media.lightPaperBackdrop ? 'schematic-paper' : 'bg-[#09101b]'
                     }`}
                   >
@@ -760,120 +765,127 @@ export function StudioProjects({
                     )}
                   </div>
 
-                  {/* Unobstructed Spec, 5-Dot Liquid Droplet Pagination & Tactile Zoom Footer Bar */}
-                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1 py-0.5 sm:px-1.5">
-                    <span className="w-full truncate font-mono text-[11.5px] font-medium tracking-wide text-[var(--ink-muted)] tabular-nums sm:w-auto sm:min-w-0 sm:flex-1 sm:text-xs">
-                      {media.specTag ?? media.shortLabel[lang]}
-                    </span>
+                  {/* Unified Bottom Stage Footer: Spec + 5-Dot Pagination + Zoom + Live Caption */}
+                  <div className="mt-2.5 flex flex-col gap-2 px-1 pt-0.5 sm:px-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <span className="w-full truncate font-mono text-[11.5px] font-medium tracking-wide text-[var(--ink-muted)] tabular-nums sm:w-auto sm:min-w-0 sm:flex-1 sm:text-xs">
+                        {media.specTag ?? media.shortLabel[lang]}
+                      </span>
 
-                    <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
-                      <div
-                        role="group"
-                        aria-label={
-                          lang === 'vi' ? 'Chỉ báo trang ảnh Shcare' : 'Shcare photo pagination'
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1.5"
-                      >
-                        {gallery.map((item, idx) => {
-                          const isCurrent = idx === photoIndex
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-pressed={isCurrent}
-                              aria-label={`${idx + 1} / ${gallery.length}: ${item.shortLabel[lang]}`}
-                              onClick={() => selectPhotoByIndex(idx)}
-                              className={`h-2 rounded-full transition-all duration-300 ease-[var(--ease-liquid)] active:scale-90 ${
-                                isCurrent
-                                  ? 'w-6 bg-[var(--accent-primary)] shadow-[0_0_10px_var(--wave-glow)]'
-                                  : 'w-2 bg-[var(--ink-muted)]/35 hover:bg-[var(--ink-muted)]/70'
-                              }`}
-                            />
-                          )
-                        })}
+                      <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:justify-end">
+                        <div
+                          role="group"
+                          aria-label={
+                            lang === 'vi' ? 'Chỉ báo trang ảnh Shcare' : 'Shcare photo pagination'
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1.5"
+                        >
+                          {gallery.map((item, idx) => {
+                            const isCurrent = idx === photoIndex
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                aria-pressed={isCurrent}
+                                aria-label={`${idx + 1} / ${gallery.length}: ${item.shortLabel[lang]}`}
+                                onClick={() => selectPhotoByIndex(idx)}
+                                className={`h-2 rounded-full transition-all duration-300 ease-[var(--ease-liquid)] active:scale-90 ${
+                                  isCurrent
+                                    ? 'w-6 bg-[var(--accent-primary)] shadow-[0_0_10px_var(--wave-glow)]'
+                                    : 'w-2 bg-[var(--ink-muted)]/35 hover:bg-[var(--ink-muted)]/70'
+                                }`}
+                              />
+                            )
+                          })}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => openGallery(gallery, photoIndex)}
+                          className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition duration-200 hover:-translate-y-0.5 active:scale-95"
+                        >
+                          <Maximize2 size={13} strokeWidth={1.7} />
+                          {UI_COPY.inspectZoom[lang]}
+                        </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => openGallery(gallery, photoIndex)}
-                        className="btn-liquid-glass inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] transition duration-200 hover:-translate-y-0.5 active:scale-95"
-                      >
-                        <Maximize2 size={13} strokeWidth={1.7} />
-                        {UI_COPY.inspectZoom[lang]}
-                      </button>
                     </div>
+
+                    <figcaption
+                      aria-live="polite"
+                      className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-[12.5px] text-[var(--ink-secondary)] sm:text-[13px]"
+                    >
+                      <span>{media.caption[lang]}</span>
+                      <span className={meta}>
+                        {photoIndex + 1} / {gallery.length}
+                      </span>
+                    </figcaption>
                   </div>
                 </div>
               </LiquidGlassCard>
-
-              <figcaption
-                aria-live="polite"
-                className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 px-1 text-[13px] text-[var(--ink-secondary)] sm:mt-3 sm:text-sm"
-              >
-                <span>{media.caption[lang]}</span>
-                <span className={meta}>
-                  {photoIndex + 1} / {gallery.length}
-                </span>
-              </figcaption>
             </figure>
           </Reveal>
 
-          {/* Right 5 Cols — Adaptive 60fps PCG Oscilloscope + 4-Stage Pipeline */}
-          <Reveal delay={0.1} className="min-w-0 space-y-5 lg:col-span-5">
+          {/* Right 5 Cols — Flush Top/Bottom 60fps PCG Oscilloscope + 4-Stage Pipeline */}
+          <Reveal delay={0.05} className="flex min-w-0 flex-col gap-4 sm:gap-4.5 lg:col-span-5">
             <ShcarePcgMonitor lang={lang} />
 
-            <LiquidGlassCard className="rounded-[24px]">
-              <div className="p-4 sm:p-6">
-                <h3 className="mb-3 text-base font-bold tracking-tight text-[var(--ink-primary)] sm:mb-3.5 sm:text-lg">
+            <LiquidGlassCard
+              data-testid="shcare-arch-card"
+              className="flex flex-1 flex-col rounded-[24px] [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col"
+            >
+              <div className="flex flex-1 flex-col p-4 sm:p-5">
+                <h3 className="mb-3 text-base font-bold tracking-tight text-[var(--ink-primary)] sm:text-lg">
                   {UI_COPY.caseStudyArchitecture[lang]}
                 </h3>
-                {flagship.architectureStages?.map((item) => {
-                  const expanded = stage === item.step
-                  return (
-                    <div key={item.step} className="border-t border-[var(--border-subtle)]">
-                      <button
-                        type="button"
-                        aria-expanded={expanded}
-                        aria-controls={`stage-${item.step}`}
-                        onClick={() => setStage(expanded ? null : item.step)}
-                        className="flex min-h-12 w-full items-center gap-3 py-2.5 text-left text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-text)]"
-                      >
-                        <span
-                          className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold tabular-nums transition ${
-                            expanded
-                              ? 'bg-[var(--accent-primary)] text-white shadow-[0_0_16px_var(--wave-glow)]'
-                              : 'border border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--ink-muted)]'
+                <div>
+                  {flagship.architectureStages?.map((item) => {
+                    const expanded = stage === item.step
+                    return (
+                      <div key={item.step} className="border-t border-[var(--border-subtle)]">
+                        <button
+                          type="button"
+                          aria-expanded={expanded}
+                          aria-controls={`stage-${item.step}`}
+                          onClick={() => setStage(expanded ? null : item.step)}
+                          className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-sm font-semibold text-[var(--ink-primary)] transition-colors hover:text-[var(--accent-text)]"
+                        >
+                          <span
+                            className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold tabular-nums transition ${
+                              expanded
+                                ? 'bg-[var(--accent-primary)] text-white shadow-[0_0_16px_var(--wave-glow)]'
+                                : 'border border-[var(--border-subtle)] bg-[var(--bg-recessed)] text-[var(--ink-muted)]'
+                            }`}
+                          >
+                            {item.step}
+                          </span>
+                          <span className="flex-1">{item.title[lang]}</span>
+                          <ChevronDown
+                            size={17}
+                            strokeWidth={1.65}
+                            className={`shrink-0 text-[var(--ink-muted)] transition-transform duration-200 ${
+                              expanded ? 'rotate-180 text-[var(--accent-text)]' : ''
+                            }`}
+                          />
+                        </button>
+                        <div
+                          id={`stage-${item.step}`}
+                          aria-hidden={!expanded}
+                          className={`grid transition-[grid-template-rows] duration-300 ease-[var(--ease-quint)] ${
+                            expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                           }`}
                         >
-                          {item.step}
-                        </span>
-                        <span className="flex-1">{item.title[lang]}</span>
-                        <ChevronDown
-                          size={17}
-                          strokeWidth={1.65}
-                          className={`shrink-0 text-[var(--ink-muted)] transition-transform duration-200 ${
-                            expanded ? 'rotate-180 text-[var(--accent-text)]' : ''
-                          }`}
-                        />
-                      </button>
-                      <div
-                        id={`stage-${item.step}`}
-                        aria-hidden={!expanded}
-                        className={`grid transition-[grid-template-rows] duration-300 ease-[var(--ease-quint)] ${
-                          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                        }`}
-                      >
-                        <div className="overflow-hidden">
-                          <p className={`pb-3.5 pl-10 text-sm leading-relaxed ${soft}`}>
-                            {item.summary[lang]}
-                          </p>
+                          <div className="overflow-hidden">
+                            <p className={`pb-3 pl-10 text-[13.5px] leading-relaxed sm:text-sm ${soft}`}>
+                              {item.summary[lang]}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })}
+                </div>
 
-                <div className="mt-2 border-t border-[var(--border-subtle)] pt-4">
+                <div className="mt-auto border-t border-[var(--border-subtle)] pt-3.5">
                   <button
                     className="group inline-flex items-center gap-1.5 text-left text-sm font-semibold text-[var(--accent-text)] transition hover:underline"
                     type="button"

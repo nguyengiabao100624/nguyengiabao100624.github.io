@@ -429,8 +429,8 @@
    ========================================================================== */
 .liquid-glass {
   background: var(--bg-card);
-  -webkit-backdrop-filter: blur(16px) saturate(185%);
-  backdrop-filter: blur(16px) saturate(185%);
+  -webkit-backdrop-filter: blur(13px) saturate(185%);
+  backdrop-filter: blur(13px) saturate(185%);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
   transition:
@@ -440,8 +440,8 @@
 }
 
 [data-theme='light'] .liquid-glass {
-  -webkit-backdrop-filter: blur(16px) saturate(205%);
-  backdrop-filter: blur(16px) saturate(205%);
+  -webkit-backdrop-filter: blur(13px) saturate(205%);
+  backdrop-filter: blur(13px) saturate(205%);
 }
 
 .liquid-glass:hover {
@@ -532,6 +532,13 @@
     inset 0 -2px 5px rgba(37, 99, 235, calc(0.30 + var(--droplet-glow, 0) * 0.42)),
     inset 0 0 calc(5px + var(--droplet-glow, 0) * 18px)
       rgba(96, 165, 250, calc(0.14 + var(--droplet-glow, 0) * 0.65));
+}
+
+/* Nested inside already-blurred glass containers: deduplicate redundant nested Skia BackdropRoot FBO passes */
+:is(.liquid-glass, .liquid-glass-elevated, .liquid-header)
+  :is(.liquid-segment-track, .liquid-droplet-thumb) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .liquid-droplet-ripple {

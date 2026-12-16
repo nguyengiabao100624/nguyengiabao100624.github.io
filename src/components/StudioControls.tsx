@@ -311,8 +311,8 @@ export function Segments<T extends string>({
       role="group"
       aria-label={label}
       style={{ background: 'var(--segment-bg)' }}
-      className={`liquid-segment-track inline-flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-full border border-[var(--segment-border)] p-1 [scrollbar-width:none] md:backdrop-blur-xl [&::-webkit-scrollbar]:hidden ${
-        compact ? '' : 'max-w-full'
+      className={`liquid-segment-track inline-flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-full border border-[var(--segment-border)] [scrollbar-width:none] md:backdrop-blur-xl [&::-webkit-scrollbar]:hidden ${
+        compact ? 'shrink-0 p-0.5 sm:p-1' : 'max-w-full p-1'
       }`}
     >
       {items.map((item) => {
@@ -326,7 +326,7 @@ export function Segments<T extends string>({
             onClick={(event) => handleSegmentClick(event, item.id)}
             className={`relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-[color,transform] duration-200 ease-[var(--ease-liquid)] active:scale-[0.96] ${
               compact
-                ? 'min-h-8 px-2.5 text-xs sm:px-3'
+                ? 'min-h-7 px-2 text-[11px] sm:min-h-8 sm:px-2.5 sm:text-xs'
                 : 'min-h-9 px-3 text-xs sm:px-3.5 sm:text-[13px]'
             } ${
               selected

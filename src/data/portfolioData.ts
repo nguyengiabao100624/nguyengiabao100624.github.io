@@ -302,10 +302,10 @@ export const PROJECTS: ProjectItem[] = [
           en: 'Backend & Python DSP',
         },
         summary: {
-          vi: 'Node.js, Firebase và PostgreSQL quản lý người dùng & phiên đo; tích hợp module Python lọc dải 25–400 Hz, phân đoạn tiếng tim S1/S2, khoanh vùng đoạn nghi nhiễu, tính đường bao năng lượng Shannon và ước tính nhịp tim BPM cùng trợ lý hỏi đáp theo bản thu.',
-          en: 'Node.js, Firebase, and PostgreSQL manage users and sessions while an integrated Python module runs 25–400 Hz bandpass filtering, S1/S2 heart-sound segmentation, suspected-noise region flagging, normalized Shannon energy envelopes, BPM estimation, and recording Q&A.',
+          vi: 'Node.js, Firebase và PostgreSQL quản lý người dùng & phiên đo; tích hợp nhánh xử lý Python Shcare R9 (BiGRU-HSMM) phân đoạn tiếng tim S1/S2, khoanh vùng nghi nhiễu, tạo âm lọc NC1200 (0–1200 Hz), năng lượng Shannon và ước tính nhịp tim BPM-S1.',
+          en: 'Node.js, Firebase, and PostgreSQL manage users and sessions while the Python Shcare R9 (BiGRU-HSMM) pipeline segments S1/S2 heart sounds, flags suspected-noise regions, derives NC1200 (0–1200 Hz) filtered audio, computes Shannon energy, and estimates BPM-S1.',
         },
-        specs: ['Node.js · PostgreSQL', 'PCG 25–400 Hz', 'S1/S2 · Nghi nhiễu', 'Shannon · BPM'],
+        specs: ['Node.js · PostgreSQL', 'NC1200 · 0–1200 Hz', 'S1/S2 · Nghi nhiễu', 'Shannon · BPM-S1'],
       },
       {
         step: '04',

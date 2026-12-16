@@ -58,7 +58,7 @@ function drawRoundedRect(
 
 /* ==========================================================================
    1. Authentic KLTN Shcare R9/R250 16 kHz PCG Telemetry Oscilloscope
-      - 4.0s Window, 25-400 Hz Passband vs Raw WAV PCM16
+      - 4.0s Window, NC1200 (0-1200 Hz) Derived Audio/PCG vs Raw WAV PCM16
       - BiGRU-HSMM S1 & S2 Vertical Segmentation Bands + On-Wave Labels
       - r9-signal-integrity-v1 Suspected Noise ('Nghi nhiễu' / 'Noise') Box & Cycle Exclusion
       - Normalized Shannon Energy (0-1) Sub-Track + 0s..4s Time Axis + Playhead Cursor
@@ -115,7 +115,7 @@ function resolveBeatAtTime(t: number): {
 function sampleClinicalPcg(t: number, rawMix: number): number {
   const { mod, u } = resolveBeatAtTime(t)
 
-  // Underlying physiological S1 + S2 damped multi-harmonic acoustic spindles (25-400 Hz)
+  // Underlying physiological S1 + S2 damped multi-harmonic acoustic spindles (NC1200 0-1200 Hz)
   let cleanCardiac = Math.sin(2 * Math.PI * 3.1 * t) * 0.014
 
   const d1 = (u - S1_REL_CENTER) / 0.072
@@ -271,7 +271,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
     let isVisible = true
     let lastTime = performance.now()
     let cachedW = 360
-    let cachedH = 176
+    let cachedH = 156
     let cachedDpr = 1.5
     let sampleStep = 1.5
 
@@ -299,7 +299,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
     const syncCanvasMetrics = () => {
       cachedW = canvas.clientWidth || 360
-      cachedH = canvas.clientHeight || 176
+      cachedH = canvas.clientHeight || 156
       const isMobileScreen = cachedW < 420 || window.innerWidth < 768
       cachedDpr = Math.min(window.devicePixelRatio || 1, isMobileScreen ? 1.5 : 2)
       sampleStep = isMobileScreen ? 2 : 1.5
@@ -634,7 +634,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
         ctx.restore()
       }
 
-      // 5. Upper Track Waveform: PCG 25-400 Hz (or Raw WAV PCM16)
+      // 5. Upper Track Waveform: Filtered PCG NC1200 (0-1200 Hz) or Raw WAV PCM16
       const mainStroke = isMostlyFiltered ? tokens.waveStroke : tokens.waveRaw
       const mainGlow = isMostlyFiltered ? tokens.waveGlow : 'rgba(148, 163, 184, 0.22)'
 
@@ -952,8 +952,8 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
               ? 'Không gắn nhãn S1/S2'
               : 'Unlabeled raw audio'
             : lang === 'vi'
-              ? 'Lọc dải 25–400 Hz'
-              : '25–400 Hz passband'
+              ? 'PCG đã lọc · 0–1200 Hz'
+              : 'Filtered · 0–1200 Hz'
 
   const cursorCardStyle =
     effectiveZone === 's1'
@@ -997,23 +997,32 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
   return (
     <div ref={containerRef} data-testid="shcare-pcg-monitor" className="min-w-0">
-      <LiquidGlassCard className="rounded-[24px] p-3.5 sm:p-5">
-        {/* A. Clinical Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-            <Beacon pulse />
-            <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs">
-              PCG · 16 kHz I2S
-            </span>
-            <span
+      <LiquidGlassCard className="rounded-[24px] p-3.5 sm:p-4">
+        {/* A. Strict Single-Row Clinical Header Bar */}
+        <div
+          data-testid="pcg-header-row"
+          className="flex flex-nowrap items-center justify-between gap-2"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <Beacon pulse />
+              <span className="truncate font-mono text-[10.5px] leading-tight font-bold tracking-normal text-[var(--ink-primary)] uppercase tabular-nums sm:text-xs sm:tracking-wider">
+                PCG · 16 kHz I2S
+              </span>
+            </div>
+            <p
               data-testid="pcg-passband-tag"
-              className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-text)] tabular-nums"
+              className="mt-0.5 truncate pl-0 font-mono text-[9px] leading-tight font-semibold tracking-tight text-[var(--accent-text)] tabular-nums sm:pl-3.5 sm:text-[10px] sm:tracking-normal"
             >
-              {mode === 'filtered' ? '25–400 Hz · 4s' : 'WAV PCM16 · 4s'}
-            </span>
+              {mode === 'filtered'
+                ? 'NC1200 · 0–1200 Hz · 4s'
+                : lang === 'vi'
+                  ? 'WAV gốc PCM16 · 4s'
+                  : 'Raw WAV PCM16 · 4s'}
+            </p>
           </div>
 
-          <div className="min-w-0 max-w-full">
+          <div className="shrink-0">
             <Segments
               id="shcare-pcg-pill"
               label={lang === 'vi' ? 'Chế độ tín hiệu PCG' : 'PCG signal mode'}
@@ -1028,31 +1037,31 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
           </div>
         </div>
 
-        {/* B. Two-Track 4.0s Clinical Oscilloscope Canvas (PCG 25-400 Hz + Shannon 0-1) */}
-        <div className="mt-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-2 sm:mt-3.5">
+        {/* B. Two-Track 4.0s Clinical Oscilloscope Canvas (NC1200 0-1200 Hz + Shannon 0-1) */}
+        <div className="mt-2.5 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--wave-bg)] px-2 py-1.5">
           <canvas
             ref={canvasRef}
             data-testid="shcare-pcg-canvas"
-            className="block h-[168px] w-full sm:h-[182px]"
+            className="block h-[150px] w-full sm:h-[156px]"
             role="img"
             aria-label={
               mode === 'filtered'
                 ? lang === 'vi'
-                  ? 'Tâm thanh đồ Shcare 25 đến 400 Hz khung 4 giây với phân đoạn S1, S2, vùng nghi nhiễu và năng lượng Shannon 0 đến 1'
-                  : 'Shcare 25 to 400 Hz 4-second PCG waveform with S1, S2 segmentation, suspected noise region, and normalized Shannon energy'
+                  ? 'Tâm thanh đồ Shcare 0–1200 Hz (NC1200) khung 4 giây với phân đoạn S1, S2, vùng nghi nhiễu và năng lượng Shannon 0 đến 1'
+                  : 'Shcare 0–1200 Hz (NC1200) 4-second PCG waveform with S1, S2 segmentation, suspected noise region, and normalized Shannon energy'
                 : lang === 'vi'
                   ? 'Tín hiệu WAV gốc PCM16 16 kHz chưa gắn nhãn phân đoạn S1 S2'
-                  : 'Unlabeled 16 kHz raw WAV PCM16 heart-sound waveform before bandpass filtering'
+                  : 'Unlabeled 16 kHz raw WAV PCM16 heart-sound waveform before NC1200 filtering'
             }
           />
         </div>
 
         {/* C. Live Playhead Telemetry & Simulated Valid-Cycle BPM-S1 Readout Cards */}
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <div
             data-testid="pcg-cursor-status"
             style={cursorCardStyle}
-            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-2 transition-colors duration-200"
+            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1.5 transition-colors duration-200"
           >
             <p className="font-mono text-[9.5px] tracking-wider text-[var(--ink-muted)] uppercase">
               {lang === 'vi' ? 'Tại con trỏ' : 'At Cursor'}
@@ -1070,7 +1079,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
 
           <div
             data-testid="pcg-bpm-readout"
-            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-2"
+            className="min-w-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-recessed)] px-2.5 py-1.5"
           >
             <p className="font-mono text-[9.5px] tracking-wider text-[var(--ink-muted)] uppercase">
               {lang === 'vi' ? 'Nhịp tim mô phỏng' : 'Simulated BPM-S1'}
@@ -1094,7 +1103,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
         {/* D. Clinical Segmentation Legend Strip */}
         <div
           data-testid="pcg-legend-strip"
-          className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] text-[var(--ink-muted)]"
+          className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[11px] text-[var(--ink-muted)]"
         >
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
@@ -1154,7 +1163,7 @@ export function ShcarePcgMonitor({ lang }: { lang: Lang }) {
           </div>
 
           <span className="font-mono text-[10.5px] font-semibold text-[var(--accent-text)] tabular-nums">
-            {mode === 'filtered' ? 'BiGRU-HSMM · R9' : 'RAW 16 kHz I2S'}
+            {mode === 'filtered' ? 'Shcare R9 · NC1200' : 'WAV PCM16 · 16 kHz'}
           </span>
         </div>
       </LiquidGlassCard>
