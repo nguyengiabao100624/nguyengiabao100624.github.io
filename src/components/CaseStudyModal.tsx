@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ExternalLink, Maximize2, X } from 'lucide-react'
+import { ArrowDownToLine, ExternalLink, Maximize2, X } from 'lucide-react'
 import { UI_COPY, type GalleryItem, type Lang, type ProjectItem } from '@/data/portfolioData'
 import useDialogFocus from '@/hooks/useDialogFocus'
 import { GitHubIcon } from './BrandIcons'
@@ -23,6 +23,13 @@ export default function CaseStudyModal({
   const dialog = useRef<HTMLDivElement>(null)
   const motionOff = isMotionDisabled()
   useDialogFocus(dialog, Boolean(project), onClose)
+
+  const modalDiagrams = project?.caseStudy.modalDiagrams
+  const isUiGallery = Boolean(
+    modalDiagrams &&
+      modalDiagrams.length > 0 &&
+      modalDiagrams.every((d) => !d.lightPaperBackdrop && d.category !== 'schematic'),
+  )
 
   return (
     <AnimatePresence>
@@ -96,41 +103,57 @@ export default function CaseStudyModal({
                 </div>
               </div>
 
-              {project.caseStudy.modalDiagrams && project.caseStudy.modalDiagrams.length > 0 && (
+              {modalDiagrams && modalDiagrams.length > 0 && (
                 <div>
                   <h4 className="mb-3 text-sm font-semibold text-[var(--ink-primary)]">
-                    {UI_COPY.caseStudyDrawings[lang]}
+                    {isUiGallery
+                      ? lang === 'vi'
+                        ? 'Giao diện & Màn hình thực tế'
+                        : 'Live Application Screenshots'
+                      : UI_COPY.caseStudyDrawings[lang]}
                   </h4>
                   <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
-                    {project.caseStudy.modalDiagrams.map((diagram, idx) => (
-                      <button
-                        key={diagram.id}
-                        type="button"
-                        onClick={() =>
-                          onOpenLightbox(project.caseStudy.modalDiagrams ?? [], idx)
-                        }
-                        className="liquid-glass-recessed group cursor-pointer overflow-hidden rounded-2xl p-2 text-left transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:border-[var(--border-hover)] active:translate-y-0 active:scale-[0.985]"
-                      >
-                        <div className="schematic-paper relative aspect-[16/10] overflow-hidden rounded-xl p-2">
-                          <HardwareImage
-                            src={diagram.src}
-                            fallbackSrc={diagram.fallbackSrc}
-                            filename={diagram.filename}
-                            alt={diagram.caption[lang]}
-                            lang={lang}
-                            specTag={diagram.specTag}
-                            variant="schematic"
-                            lightPaperBackdrop
-                          />
-                          <span className="photo-chip-glass absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5 group-hover:scale-105">
-                            <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-                          </span>
-                        </div>
-                        <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors group-hover:text-[var(--ink-primary)]">
-                          {diagram.shortLabel[lang]}
-                        </p>
-                      </button>
-                    ))}
+                    {modalDiagrams.map((diagram, idx) => {
+                      const isPaper = Boolean(diagram.lightPaperBackdrop)
+                      return (
+                        <button
+                          key={diagram.id}
+                          type="button"
+                          onClick={() => onOpenLightbox(modalDiagrams, idx)}
+                          className="liquid-glass-recessed group cursor-pointer overflow-hidden rounded-2xl p-2 text-left transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 hover:border-[var(--border-hover)] active:translate-y-0 active:scale-[0.985]"
+                        >
+                          <div
+                            className={
+                              isPaper
+                                ? 'schematic-paper relative aspect-[16/10] overflow-hidden rounded-xl p-2'
+                                : 'relative aspect-[16/10] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[#070d18]'
+                            }
+                          >
+                            <HardwareImage
+                              src={diagram.src}
+                              fallbackSrc={diagram.fallbackSrc}
+                              filename={diagram.filename}
+                              alt={diagram.caption[lang]}
+                              lang={lang}
+                              specTag={diagram.specTag}
+                              variant={diagram.category ?? (isPaper ? 'schematic' : 'ui')}
+                              lightPaperBackdrop={isPaper}
+                              imgClassName={
+                                isPaper
+                                  ? 'object-contain'
+                                  : 'object-cover object-top transition-transform duration-500 ease-[var(--ease-quint)] group-hover:scale-[1.03]'
+                              }
+                            />
+                            <span className="photo-chip-glass absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full transition duration-250 ease-[var(--ease-liquid)] group-hover:-translate-y-0.5 group-hover:scale-105">
+                              <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            </span>
+                          </div>
+                          <p className="px-2 pt-2.5 pb-1 text-xs font-medium text-[var(--ink-secondary)] transition-colors group-hover:text-[var(--ink-primary)]">
+                            {diagram.shortLabel[lang]}
+                          </p>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -172,22 +195,27 @@ export default function CaseStudyModal({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border-subtle)] px-4 py-3.5 sm:gap-3 sm:px-7 sm:py-4">
               <div className="flex flex-wrap items-center gap-2">
-                {project.links.map((link) => (
-                  <a
-                    key={link.url}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-liquid-glass inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] sm:min-h-10 sm:px-4 sm:text-sm"
-                  >
-                    {link.kind === 'demo' ? (
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
-                    ) : (
-                      <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    {link.label[lang]}
-                  </a>
-                ))}
+                {project.links.map((link) => {
+                  const kind = link.kind as string
+                  return (
+                    <a
+                      key={link.url}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-liquid-glass inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-xs font-semibold text-[var(--ink-primary)] transition duration-250 ease-[var(--ease-liquid)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] sm:min-h-10 sm:px-4 sm:text-sm"
+                    >
+                      {kind === 'release' ? (
+                        <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+                      ) : kind === 'demo' ? (
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                      ) : (
+                        <GitHubIcon className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      {link.label[lang]}
+                    </a>
+                  )
+                })}
               </div>
               <span className="hidden font-mono text-xs text-[var(--ink-muted)] sm:inline">
                 <kbd className="rounded border border-[var(--border-default)] px-1.5 py-0.5">

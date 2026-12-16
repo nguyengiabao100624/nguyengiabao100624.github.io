@@ -207,6 +207,8 @@ function StudioPlate({
   const isPcb = filename.includes('pcb')
   const isAndroid = filename.includes('android')
   const isLcdOrHmi = filename.includes('lcd') || filename.includes('hmi')
+  const isBitline = filename.includes('bitline')
+  const isXeOmPtb = filename.includes('xeomptb')
 
   return (
     <div
@@ -224,7 +226,218 @@ function StudioPlate({
       )}
 
       <svg viewBox="0 0 360 170" className="my-auto h-auto w-full">
-        {isPcb ? (
+        {isBitline ? (
+          <g>
+            <rect
+              x="26"
+              y="14"
+              width="308"
+              height="142"
+              rx="10"
+              fill="rgba(11, 18, 31, 0.88)"
+              stroke="rgba(56, 189, 248, 0.34)"
+              strokeWidth="1.2"
+            />
+            {/* -0.30 dBTP True-Peak ceiling guide */}
+            <line
+              x1="40"
+              y1="38"
+              x2="282"
+              y2="38"
+              stroke="rgba(52, 211, 153, 0.45)"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+            />
+            <text
+              x="42"
+              y="32"
+              fill="#34d399"
+              fontSize="7.5"
+              fontWeight="600"
+              fontFamily="var(--font-mono)"
+            >
+              HI-RES FFT 0-48 kHz · KAISER-SINC 384-TAP · -0.30 dBTP
+            </text>
+            {/* 0-48 kHz spectrum bars (sapphire audible band -> emerald ultrasonic Hi-Res band) */}
+            {[
+              74, 78, 72, 68, 63, 66, 59, 55, 52, 48, 44, 41, 37, 34, 30, 26, 23, 19, 15, 11,
+            ].map((h, i) => {
+              const bx = 42 + i * 12
+              const by = 118 - h
+              const isUltrasonic = i >= 10
+              return (
+                <rect
+                  key={i}
+                  x={bx}
+                  y={by}
+                  width="8"
+                  height={h}
+                  rx="1.8"
+                  fill={isUltrasonic ? 'rgba(52, 211, 153, 0.78)' : 'rgba(56, 189, 248, 0.82)'}
+                />
+              )
+            })}
+            <text x="42" y="129" fill="#94a3b8" fontSize="7" fontFamily="var(--font-mono)">
+              0k
+            </text>
+            <text x="154" y="129" fill="#7dd3fc" fontSize="7" fontFamily="var(--font-mono)">
+              20k
+            </text>
+            <text x="234" y="129" fill="#34d399" fontSize="7" fontFamily="var(--font-mono)">
+              36.8k
+            </text>
+            <text x="268" y="129" fill="#64748b" fontSize="7" fontFamily="var(--font-mono)">
+              48k
+            </text>
+            {/* Dual True-Peak L/R meters */}
+            <rect
+              x="294"
+              y="36"
+              width="10"
+              height="82"
+              rx="2"
+              fill="rgba(15, 23, 42, 0.9)"
+              stroke="rgba(148, 163, 184, 0.28)"
+            />
+            <rect x="296" y="48" width="6" height="68" rx="1.2" fill="#38bdf8" />
+            <line x1="294" y1="43" x2="304" y2="43" stroke="#34d399" strokeWidth="1.4" />
+            <rect
+              x="310"
+              y="36"
+              width="10"
+              height="82"
+              rx="2"
+              fill="rgba(15, 23, 42, 0.9)"
+              stroke="rgba(148, 163, 184, 0.28)"
+            />
+            <rect x="312" y="51" width="6" height="65" rx="1.2" fill="#34d399" />
+            <line x1="310" y1="45" x2="320" y2="45" stroke="#34d399" strokeWidth="1.4" />
+            <text
+              x="42"
+              y="146"
+              fill="#e2e8f0"
+              fontSize="8.2"
+              fontWeight="600"
+              fontFamily="var(--font-mono)"
+            >
+              BITLINE · WASAPI EXCLUSIVE 96 kHz / 24-bit
+            </text>
+          </g>
+        ) : isXeOmPtb ? (
+          <g>
+            <rect
+              x="26"
+              y="14"
+              width="308"
+              height="142"
+              rx="10"
+              fill="rgba(11, 18, 31, 0.88)"
+              stroke="rgba(56, 189, 248, 0.34)"
+              strokeWidth="1.2"
+            />
+            {/* Optical viewfinder corner brackets */}
+            <path
+              d="M42 40 V28 H54 M254 28 H266 V40 M42 114 V126 H54 M254 126 H266 V114"
+              fill="none"
+              stroke="rgba(125, 211, 252, 0.72)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            {/* Kawase LUT vertical split-wipe zone */}
+            <rect
+              x="154"
+              y="26"
+              width="114"
+              height="102"
+              rx="4"
+              fill="rgba(251, 191, 36, 0.08)"
+            />
+            <line
+              x1="154"
+              y1="26"
+              x2="154"
+              y2="128"
+              stroke="rgba(251, 191, 36, 0.62)"
+              strokeWidth="1.2"
+              strokeDasharray="3 2"
+            />
+            {/* 478-landmark triangulated face mesh */}
+            <polygon
+              points="154,36 122,52 116,82 130,110 154,120 178,110 192,82 186,52"
+              fill="rgba(56, 189, 248, 0.08)"
+              stroke="rgba(56, 189, 248, 0.48)"
+              strokeWidth="1.1"
+            />
+            <path
+              d="M122 52 L154 74 L186 52 M116 82 L154 74 L192 82 M130 110 L154 96 L178 110 M154 36 V120"
+              fill="none"
+              stroke="rgba(125, 211, 252, 0.35)"
+              strokeWidth="0.95"
+            />
+            {/* Tilted inter-ocular atan2 roll axis + Y2K AR visor */}
+            <line
+              x1="126"
+              y1="66"
+              x2="182"
+              y2="62"
+              stroke="#34d399"
+              strokeWidth="1.4"
+            />
+            <rect
+              x="124"
+              y="58"
+              width="24"
+              height="13"
+              rx="4"
+              fill="rgba(125, 211, 252, 0.16)"
+              stroke="#e2e8f0"
+              strokeWidth="1.2"
+            />
+            <rect
+              x="160"
+              y="56"
+              width="24"
+              height="13"
+              rx="4"
+              fill="rgba(125, 211, 252, 0.16)"
+              stroke="#e2e8f0"
+              strokeWidth="1.2"
+            />
+            {[
+              [154, 36],
+              [136, 64],
+              [172, 62],
+              [154, 78],
+              [154, 120],
+            ].map(([px, py], i) => (
+              <circle key={i} cx={px} cy={py} r="2.2" fill="#34d399" />
+            ))}
+            {/* Mini 4-Cut 300 DPI strip preview on right */}
+            {[30, 54, 78, 102].map((sy, idx) => (
+              <rect
+                key={idx}
+                x="284"
+                y={sy}
+                width="34"
+                height="20"
+                rx="2.5"
+                fill="rgba(30, 41, 59, 0.85)"
+                stroke="rgba(148, 163, 184, 0.42)"
+                strokeWidth="1"
+              />
+            ))}
+            <text
+              x="42"
+              y="146"
+              fill="#e2e8f0"
+              fontSize="8.2"
+              fontWeight="600"
+              fontFamily="var(--font-mono)"
+            >
+              XE OM PTB · MEDIAPIPE WASM · WEBGL2
+            </text>
+          </g>
+        ) : isPcb ? (
           <g>
             <rect
               x="44"

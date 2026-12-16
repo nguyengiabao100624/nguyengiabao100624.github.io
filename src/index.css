@@ -169,6 +169,20 @@
   --pcg-shannon-fill: rgba(52, 211, 153, 0.16);
   --pcg-cursor: #fb923c;
 
+  /* BITLINE Audio DSP & XeOm Face AR Simulator Tokens (Dark) */
+  --dsp-audible-bar: #38bdf8;
+  --dsp-ultrasonic-bar: #34d399;
+  --dsp-ultrasonic-band: rgba(16, 185, 129, 0.13);
+  --dsp-cutoff-line: #f59e0b;
+  --dsp-cutoff-band: rgba(245, 158, 11, 0.14);
+  --dsp-peak-safe: #34d399;
+  --dsp-peak-warn: #f59e0b;
+  --ar-mesh-wire: rgba(56, 189, 248, 0.58);
+  --ar-anchor-dot: #34d399;
+  --ar-visor-stroke: #e0f2fe;
+  --ar-visor-fill: rgba(56, 189, 248, 0.28);
+  --ar-lut-warm: rgba(251, 146, 60, 0.22);
+
   /* Floating Full-Pill Calm Optical Glass Header Capsule */
   --header-glass-bg: linear-gradient(
     180deg,
@@ -350,6 +364,20 @@
   --pcg-shannon-stroke: #059669;
   --pcg-shannon-fill: rgba(5, 150, 105, 0.13);
   --pcg-cursor: #ea580c;
+
+  /* BITLINE Audio DSP & XeOm Face AR Simulator Tokens (Light) */
+  --dsp-audible-bar: #2563eb;
+  --dsp-ultrasonic-bar: #059669;
+  --dsp-ultrasonic-band: rgba(5, 150, 105, 0.11);
+  --dsp-cutoff-line: #d97706;
+  --dsp-cutoff-band: rgba(217, 119, 6, 0.12);
+  --dsp-peak-safe: #059669;
+  --dsp-peak-warn: #d97706;
+  --ar-mesh-wire: rgba(37, 99, 235, 0.56);
+  --ar-anchor-dot: #059669;
+  --ar-visor-stroke: #1e3a8a;
+  --ar-visor-fill: rgba(37, 99, 235, 0.20);
+  --ar-lut-warm: rgba(234, 88, 12, 0.16);
 
   --header-glass-bg: linear-gradient(
     180deg,

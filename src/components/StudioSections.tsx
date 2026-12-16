@@ -47,9 +47,11 @@ import type { CopyKey } from '@/hooks/useCopyFeedback'
 import { GitHubIcon, LinkedInIcon } from './BrandIcons'
 import HardwareImage from './HardwareImage'
 import {
+  BitlineAudioDspMonitor,
   Healthy365MicroMonitor,
   MazeSolverMicroGrid,
   ShcarePcgMonitor,
+  XeOmFaceArMicroStudio,
 } from './HardwareTelemetry'
 import LiquidGlassCard from './LiquidGlassCard'
 import {
@@ -550,13 +552,25 @@ function ProjectLinks({
             {...external}
             className={`group ${useCrystal ? primaryPill : secondaryPill} px-4 text-[13px] sm:px-5 sm:text-sm`}
           >
-            {link.kind === 'demo' ? <Beacon pulse /> : <GitHubIcon className="size-4" />}
+            {link.kind === 'release' ? (
+              <ArrowDownToLine
+                size={15}
+                strokeWidth={1.75}
+                className="shrink-0 transition-transform duration-200 group-hover:translate-y-0.5"
+              />
+            ) : link.kind === 'demo' ? (
+              <Beacon pulse />
+            ) : (
+              <GitHubIcon className="size-4 shrink-0" />
+            )}
             {link.label[lang]}
-            <ArrowUpRight
-              size={15}
-              strokeWidth={1.8}
-              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            />
+            {link.kind !== 'release' && (
+              <ArrowUpRight
+                size={15}
+                strokeWidth={1.8}
+                className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              />
+            )}
           </a>
         )
       })}
@@ -577,7 +591,7 @@ export function StudioProjects({
     seq: 0,
   })
   const [stage, setStage] = useState<string | null>('01')
-  const [projectFilter, setProjectFilter] = useState<'all' | 'iot' | 'ai'>('all')
+  const [projectFilter, setProjectFilter] = useState<'all' | 'iot' | 'dsp' | 'ai'>('all')
   const motionOff = useMotionOff()
 
   const photoIndex = Math.max(
@@ -600,11 +614,11 @@ export function StudioProjects({
     selectPhotoByIndex(nextIdx)
   }
 
-  const secondaryProjects = PROJECTS.slice(1).filter((p) => {
-    if (projectFilter === 'all') return true
-    if (projectFilter === 'iot') return p.id === 'healthy365'
-    return p.id === 'maze-solver'
-  })
+  const secondary = PROJECTS.slice(1)
+  const secondaryProjects =
+    projectFilter === 'all'
+      ? secondary
+      : secondary.filter((p) => p.category === projectFilter)
 
   return (
     <section id="projects" tabIndex={-1} className={chapter}>
@@ -922,6 +936,7 @@ export function StudioProjects({
                   items={[
                     { id: 'all', label: UI_COPY.projectFilterAll[lang] },
                     { id: 'iot', label: UI_COPY.projectFilterIot[lang] },
+                    { id: 'dsp', label: UI_COPY.projectFilterDsp[lang] },
                     { id: 'ai', label: UI_COPY.projectFilterAi[lang] },
                   ]}
                 />
@@ -929,69 +944,86 @@ export function StudioProjects({
             </div>
           </Reveal>
 
-          <div className="mt-6 grid gap-5 sm:mt-7 sm:gap-6 lg:grid-cols-12">
+          <div className="mt-6 grid gap-5 sm:mt-7 sm:gap-6 lg:grid-cols-12 lg:items-stretch">
             <AnimatePresence mode="popLayout" initial={false}>
-              {secondaryProjects.map((project, idx) => (
-                <motion.div
-                  key={project.id}
-                  initial={motionOff ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={motionOff ? undefined : { opacity: 0, y: -8 }}
-                  transition={{
-                    duration: 0.24,
-                    delay: motionOff ? 0 : idx * 0.04,
-                    ease: REVEAL_EASE,
-                  }}
-                  className={`min-w-0 ${
-                    secondaryProjects.length === 1
-                      ? 'lg:col-span-12'
+              {secondaryProjects.map((project, idx) => {
+                const spanClass =
+                  secondaryProjects.length === 1
+                    ? 'lg:col-span-12'
+                    : secondaryProjects.length === 2
+                      ? 'lg:col-span-6'
                       : project.id === 'healthy365'
-                        ? 'lg:col-span-7'
-                        : 'lg:col-span-5'
-                  }`}
-                >
-                  <LiquidGlassCard as="article" className="h-full rounded-[24px] sm:rounded-[26px]">
-                    <div className="flex h-full flex-col gap-4 p-4 sm:gap-5 sm:p-6">
-                      {project.id === 'healthy365' ? (
-                        <Healthy365MicroMonitor lang={lang} />
-                      ) : (
-                        <MazeSolverMicroGrid lang={lang} />
-                      )}
+                        ? 'lg:order-1 lg:col-span-7'
+                        : project.id === 'maze-solver'
+                          ? 'lg:order-2 lg:col-span-5'
+                          : project.id === 'xeomptb'
+                            ? 'lg:order-3 lg:col-span-5'
+                            : 'lg:order-4 lg:col-span-7'
 
-                      <div>
-                        <p className={meta}>
-                          {project.period[lang]} · {project.role[lang]}
-                        </p>
-                        <h3 className="mt-1.5 text-balance text-lg leading-snug font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
-                          {project.title[lang]}
-                        </h3>
-                      </div>
+                return (
+                  <motion.div
+                    key={project.id}
+                    initial={motionOff ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={motionOff ? undefined : { opacity: 0, y: -8 }}
+                    transition={{
+                      duration: 0.24,
+                      delay: motionOff ? 0 : idx * 0.04,
+                      ease: REVEAL_EASE,
+                    }}
+                    className={`flex min-w-0 flex-col ${spanClass}`}
+                  >
+                    <LiquidGlassCard
+                      as="article"
+                      data-project-id={project.id}
+                      className="flex flex-1 flex-col rounded-[24px] sm:rounded-[26px] [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col"
+                    >
+                      <div className="flex flex-1 flex-col gap-4 p-4 sm:gap-5 sm:p-6">
+                        {project.id === 'healthy365' ? (
+                          <Healthy365MicroMonitor lang={lang} />
+                        ) : project.id === 'maze-solver' ? (
+                          <MazeSolverMicroGrid lang={lang} />
+                        ) : project.id === 'bitline' ? (
+                          <BitlineAudioDspMonitor lang={lang} />
+                        ) : (
+                          <XeOmFaceArMicroStudio lang={lang} />
+                        )}
 
-                      <div className="space-y-3">
-                        {project.highlights.map((text) => (
-                          <p className={prose} key={text.en}>
-                            {text[lang]}
+                        <div>
+                          <p className={meta}>
+                            {project.period[lang]} · {project.role[lang]}
                           </p>
-                        ))}
-                      </div>
+                          <h3 className="mt-1.5 text-balance text-lg leading-snug font-bold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+                            {project.title[lang]}
+                          </h3>
+                        </div>
 
-                      <Tags items={project.techStack} lang={lang} />
+                        <div className="space-y-3">
+                          {project.highlights.map((text) => (
+                            <p className={prose} key={text.en}>
+                              {text[lang]}
+                            </p>
+                          ))}
+                        </div>
 
-                      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4 sm:gap-2.5 sm:pt-5">
-                        <ProjectLinks project={project} lang={lang} />
-                        <button
-                          type="button"
-                          onClick={() => openCase(project)}
-                          className={`group ${secondaryPill} px-4 text-[13px] sm:px-5 sm:text-sm`}
-                        >
-                          {UI_COPY.openCaseStudyShort[lang]}
-                          <Orb />
-                        </button>
+                        <Tags items={project.techStack} lang={lang} />
+
+                        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-4 sm:gap-2.5 sm:pt-5">
+                          <ProjectLinks project={project} lang={lang} />
+                          <button
+                            type="button"
+                            onClick={() => openCase(project)}
+                            className={`group ${secondaryPill} px-4 text-[13px] sm:px-5 sm:text-sm`}
+                          >
+                            {UI_COPY.openCaseStudyShort[lang]}
+                            <Orb />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </LiquidGlassCard>
-                </motion.div>
-              ))}
+                    </LiquidGlassCard>
+                  </motion.div>
+                )
+              })}
             </AnimatePresence>
           </div>
         </div>
