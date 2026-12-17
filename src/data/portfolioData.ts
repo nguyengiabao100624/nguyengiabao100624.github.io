@@ -230,8 +230,8 @@ export const PROJECTS: ProjectItem[] = [
       en: 'ESP32-S3 digital stethoscope, custom 70.05×102.05 mm PCB & remote monitoring stack',
     },
     overview: {
-      vi: 'Thiết bị nhúng thu âm tim 16 kHz qua micro số I2S trên mạch PCB 1 lớp tự thiết kế, hiển thị màn hình cảm ứng 480×320 và lưu WAV offline. Đồng bộ thời gian thực qua WebSocket/REST với ứng dụng Android Jetpack Compose, backend Node.js/PostgreSQL và xử lý tín hiệu Python S1/S2.',
-      en: 'Embedded stethoscope capturing 16 kHz I2S heart audio on a self-designed 1-layer PCB with a 480×320 touch LCD and offline SD WAV logging. Synced in real time over WebSocket/REST with a Jetpack Compose Android app, Node.js/PostgreSQL backend, and Python S1/S2 DSP pipeline.',
+      vi: 'Thiết bị nhúng thu âm tim 16 kHz qua micro số I2S trên mạch PCB 1 lớp tự thiết kế, hiển thị màn hình cảm ứng 480×320 và lưu WAV offline. Đồng bộ thời gian thực qua WebSocket/REST với ứng dụng Android (Kotlin), backend Node.js/PostgreSQL và xử lý tín hiệu Python S1/S2.',
+      en: 'Embedded stethoscope capturing 16 kHz I2S heart audio on a self-designed 1-layer PCB with a 480×320 touch LCD and offline SD WAV logging. Synced in real time over WebSocket/REST with a companion Android (Kotlin) app, Node.js/PostgreSQL backend, and Python S1/S2 DSP pipeline.',
     },
     period: {
       vi: '05/2026 – Hiện tại',
@@ -265,8 +265,8 @@ export const PROJECTS: ProjectItem[] = [
         en: 'Developed ESP32-S3 firmware (C/C++, PlatformIO/ESP-IDF) for 16 kHz I2S heart-sound capture (MSM261S4030H0), 480×320 touch LCD, offline microSD WAV logging, and a custom 1-layer KiCad PCB (70.05 × 102.05 mm).',
       },
       {
-        vi: 'Xây dựng ứng dụng Android (Kotlin, Jetpack Compose) kết nối backend Node.js/Firebase/PostgreSQL qua WebSocket & REST API để điều khiển phiên đo, vẽ dạng sóng, phát lại âm lọc nhiễu và đồng bộ với shcare.web.app.',
-        en: 'Built a Kotlin + Jetpack Compose Android app connected to Node.js/Firebase/PostgreSQL over WebSocket & REST API to control capture sessions, plot waveforms, play filtered audio, and sync with shcare.web.app.',
+        vi: 'Phát triển ứng dụng Android cơ bản (Kotlin) kết nối server qua WebSocket & REST API để điều khiển phiên đo, vẽ dạng sóng, phát lại âm lọc nhiễu và đồng bộ với shcare.web.app.',
+        en: 'Built a basic companion Android app (Kotlin) connected to the server over WebSocket & REST API to control capture sessions, plot waveforms, play filtered audio, and sync with shcare.web.app.',
       },
       {
         vi: 'Phối hợp tích hợp module Python lọc nhiễu nền, ước tính nhịp tim BPM, đánh dấu tiếng tim S1/S2 và trợ lý hỏi đáp bản thu; kiểm thử luồng hoạt động thực tế từ thiết bị đến server.',
@@ -317,10 +317,10 @@ export const PROJECTS: ProjectItem[] = [
           en: 'Android App & Web Portal',
         },
         summary: {
-          vi: 'Ứng dụng Android (Kotlin, Jetpack Compose) kết nối điều khiển đo, vẽ dạng sóng, phát lại âm đã lọc nhiễu và đồng bộ trực tiếp với cổng web shcare.web.app.',
-          en: 'Android app (Kotlin, Jetpack Compose) controls recording sessions, renders waveforms, plays back noise-filtered audio, and syncs directly with the shcare.web.app portal.',
+          vi: 'Ứng dụng Android cơ bản (Kotlin) kết nối điều khiển đo, vẽ dạng sóng, phát lại âm đã lọc nhiễu và đồng bộ trực tiếp với cổng web shcare.web.app.',
+          en: 'Companion Android app (Kotlin) controls recording sessions, renders waveforms, plays back noise-filtered audio, and syncs directly with the shcare.web.app portal.',
         },
-        specs: ['Kotlin', 'Jetpack Compose', 'React · Basic', 'shcare.web.app'],
+        specs: ['Android · Kotlin', 'REST / WebSocket', 'React · Basic', 'shcare.web.app'],
       },
     ],
     caseStudy: {
@@ -329,8 +329,8 @@ export const PROJECTS: ProjectItem[] = [
         en: 'Traditional acoustic stethoscopes cannot archive or share heart recordings remotely, while breadboard prototypes pick up power-rail noise and cannot survive practical handling.',
       },
       architecture: {
-        vi: 'ESP32-S3-N16R8 thu âm I2S 16 kHz từ micro số MEMS gắn mặt nghe Spirit, ghi đồng thời file WAV xuống microSD và đẩy dữ liệu qua WebSocket/REST tới backend Node.js + PostgreSQL + Python DSP (lọc nhiễu, ước tính BPM, nhận diện S1/S2), đồng bộ kết quả trên Android Jetpack Compose và shcare.web.app.',
-        en: 'ESP32-S3-N16R8 samples 16 kHz I2S audio from a digital MEMS mic coupled to a Spirit chestpiece, logs local WAV files to microSD, and streams via WebSocket/REST to a Node.js + PostgreSQL + Python DSP backend (denoising, BPM, S1/S2), synced to Android Jetpack Compose and shcare.web.app.',
+        vi: 'ESP32-S3-N16R8 thu âm I2S 16 kHz từ micro số MEMS gắn mặt nghe Spirit, ghi đồng thời file WAV xuống microSD và đẩy dữ liệu qua WebSocket/REST tới backend Node.js + PostgreSQL + Python DSP (lọc nhiễu, ước tính BPM, nhận diện S1/S2), đồng bộ kết quả trên ứng dụng Android (Kotlin) và shcare.web.app.',
+        en: 'ESP32-S3-N16R8 samples 16 kHz I2S audio from a digital MEMS mic coupled to a Spirit chestpiece, logs local WAV files to microSD, and streams via WebSocket/REST to a Node.js + PostgreSQL + Python DSP backend (denoising, BPM, S1/S2), synced to the Android (Kotlin) app and shcare.web.app.',
       },
       whatIBuilt: [
         {
@@ -342,8 +342,8 @@ export const PROJECTS: ProjectItem[] = [
           en: 'Designed and fabricated a 1-layer KiCad PCB (70.05 × 102.05 mm) integrating IP2312 charging, INA226 power monitoring, XL63070 regulation, and dual I2S MEMS headers.',
         },
         {
-          vi: 'Ứng dụng Android (Kotlin, Jetpack Compose) điều khiển phiên đo, vẽ dạng sóng tiếng tim, phát lại âm lọc nhiễu và kiểm thử tích hợp end-to-end cùng module Python.',
-          en: 'Kotlin + Jetpack Compose Android app for session control, heart-sound waveform plotting, filtered playback, and end-to-end integration tests with Python DSP.',
+          vi: 'Ứng dụng Android cơ bản (Kotlin) điều khiển phiên đo, vẽ dạng sóng tiếng tim, phát lại âm lọc nhiễu và kiểm thử tích hợp end-to-end cùng module Python.',
+          en: 'Basic companion Android app (Kotlin) for session control, heart-sound waveform plotting, filtered playback, and end-to-end integration tests with Python DSP.',
         },
       ],
       honestLearnings: [
@@ -393,10 +393,10 @@ export const PROJECTS: ProjectItem[] = [
       { name: 'ESP-IDF / PlatformIO' },
       { name: 'I2S 16 kHz' },
       { name: 'KiCad', isBasic: true },
-      { name: 'Kotlin · Jetpack Compose' },
+      { name: 'Android (Kotlin)', isBasic: true },
       { name: 'WebSocket / REST' },
-      { name: 'Node.js' },
-      { name: 'PostgreSQL' },
+      { name: 'Node.js', isBasic: true },
+      { name: 'PostgreSQL', isBasic: true },
       { name: 'Firebase' },
       { name: 'Python DSP' },
       { name: 'React', isBasic: true },
@@ -464,10 +464,10 @@ export const PROJECTS: ProjectItem[] = [
         filename: 'shcare-android-ai-real.webp',
         shortLabel: { vi: 'Android & AI', en: 'App & AI' },
         caption: {
-          vi: 'Ứng dụng Android Jetpack Compose hiển thị sóng tim S1/S2 và màn hình trợ lý hỏi đáp AI Shcare thực tế',
-          en: 'Real Android Jetpack Compose S1/S2 heart-sound screen & Shcare AI Q&A view',
+          vi: 'Ứng dụng Android (Kotlin) hiển thị sóng tim S1/S2 và màn hình trợ lý hỏi đáp AI Shcare thực tế',
+          en: 'Real Android (Kotlin) S1/S2 heart-sound screen & Shcare AI Q&A view',
         },
-        specTag: 'KOTLIN · JETPACK COMPOSE · S1/S2 AI',
+        specTag: 'ANDROID (KOTLIN) · S1/S2 AI',
         category: 'ui',
         lightPaperBackdrop: true,
       },
@@ -1055,19 +1055,18 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
     skills: [
       {
         label: {
-          vi: 'Android (Java, Kotlin, Jetpack Compose)',
-          en: 'Android (Java, Kotlin, Jetpack Compose)',
+          vi: 'Android (Java, Kotlin)',
+          en: 'Android (Java, Kotlin)',
         },
+        isBasic: true,
       },
       { label: { vi: 'Firebase', en: 'Firebase' } },
       { label: { vi: 'REST API', en: 'REST API' } },
       { label: { vi: 'WebSocket', en: 'WebSocket' } },
       { label: { vi: 'MQTT', en: 'MQTT' } },
-      { label: { vi: 'Node.js', en: 'Node.js' } },
-      { label: { vi: 'PostgreSQL', en: 'PostgreSQL' } },
-      { label: { vi: 'React / TypeScript', en: 'React / TypeScript' }, isBasic: true },
       { label: { vi: 'Node-RED', en: 'Node-RED' } },
-      { label: { vi: 'FastAPI', en: 'FastAPI' } },
+      { label: { vi: 'Node.js / PostgreSQL', en: 'Node.js / PostgreSQL' }, isBasic: true },
+      { label: { vi: 'React / TypeScript', en: 'React / TypeScript' }, isBasic: true },
     ],
   },
   {
@@ -1091,8 +1090,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
       },
       {
         label: {
-          vi: 'Tiếng Anh (đọc hiểu datasheet & tài liệu kỹ thuật)',
-          en: 'English (datasheet & technical documentation reading)',
+          vi: 'Tiếng Anh (đọc hiểu tài liệu kỹ thuật cơ bản)',
+          en: 'English (basic technical documentation reading)',
         },
       },
     ],
@@ -1121,8 +1120,8 @@ export const EDUCATION = {
   languages: {
     label: { vi: 'Ngoại ngữ', en: 'Languages' },
     text: {
-      vi: 'Tiếng Việt (Bản ngữ) · Tiếng Anh (Đọc hiểu datasheet, tài liệu kỹ thuật & viết email cơ bản)',
-      en: 'Vietnamese (Native) · English (Datasheet & technical documentation reading, basic email communication)',
+      vi: 'Tiếng Việt (Bản ngữ) · Tiếng Anh (Đọc hiểu tài liệu kỹ thuật cơ bản & giao tiếp cơ bản qua email)',
+      en: 'Vietnamese (Native) · English (Basic technical reading for datasheets & docs, basic email communication)',
     },
   },
   activities: [

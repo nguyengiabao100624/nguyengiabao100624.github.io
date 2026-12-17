@@ -494,7 +494,7 @@ function StudioPlate({
               S2
             </text>
             <text x="46" y="138" fill="#cbd5e1" fontSize="8.5" fontFamily="var(--font-mono)">
-              KOTLIN · JETPACK COMPOSE · SHCARE AI
+              ANDROID (KOTLIN) · SHCARE AI
             </text>
           </g>
         ) : isLcdOrHmi ? (
