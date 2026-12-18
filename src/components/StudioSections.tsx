@@ -1447,7 +1447,7 @@ export function StudioContact(props: ContactProps) {
                         {language === 'vi' ? 'NGUYỄN GIA BẢO' : 'NGUYEN GIA BAO'}
                       </span>
                       <span className="mt-0.5 truncate border-b border-slate-200 pb-0.5 text-center text-[4.5px] text-slate-500 min-[420px]:pb-1 min-[420px]:text-[5px]">
-                        Embedded · IoT · bao.id.vn
+                        Embedded · IoT · giabaotech.id.vn
                       </span>
                       {[1, 2, 3].map((block) => (
                         <span key={block} className="mt-1 grid gap-0.5 min-[420px]:mt-1.5 min-[420px]:gap-1">

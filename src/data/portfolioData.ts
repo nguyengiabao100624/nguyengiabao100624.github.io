@@ -120,8 +120,8 @@ export const PROFILE = {
     rawTel: '+84986002210',
   },
   email: 'nguyengiabao100624@gmail.com',
-  domain: 'bao.id.vn',
-  domainUrl: 'https://bao.id.vn',
+  domain: 'giabaotech.id.vn',
+  domainUrl: 'https://giabaotech.id.vn',
   heroGreeting: {
     vi: 'Xin chào, mình là',
     en: "Hello, I'm",
